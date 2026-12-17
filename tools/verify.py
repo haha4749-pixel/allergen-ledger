@@ -377,6 +377,45 @@ def run():
             check(f"guide {slug} has a canonical URL",
                   page.locator('link[rel="canonical"]').count() == 1)
 
+        # ---------- 8b2. comparison pages ----------
+        COMPARE = [
+            "compare/allergen-register-vs-spreadsheet.html",
+            "compare/allergen-records-vs-spec-management-software.html",
+        ]
+        page.goto(BASE + "compare/index.html", wait_until="load")
+        compare_body = page.inner_text("main")
+        check("comparisons hub renders and links both pages",
+              page.locator("h1").count() == 1 and "not legal advice" in compare_body.lower()
+              and all(page.locator(f'a[href="{s.split("/", 1)[1]}"]').count() >= 1 for s in COMPARE),
+              compare_body[:120])
+        check("comparisons hub has a canonical URL and two cards",
+              page.locator('link[rel="canonical"]').count() == 1 and page.locator("a.guide-card").count() == 2)
+        guides_index = page
+        guides_index.goto(BASE + "guides/index.html", wait_until="load")
+        check("guides index links both comparison pages",
+              all(guides_index.locator(f'a[href="../{s}"]').count() >= 1 for s in COMPARE))
+        FORBIDDEN_CLAIMS = ("compliant", "guaranteed", "audit-proof", "certified")
+        for slug in COMPARE:
+            page.goto(BASE + slug, wait_until="load")
+            body = page.inner_text("main")
+            low = body.lower()
+            check(f"comparison {slug} renders",
+                  page.locator("h1").count() == 1 and "not legal advice" in low and len(body) > 2500,
+                  f"chars={len(body)}")
+            check(f"comparison {slug} has a canonical URL and links back to the hub",
+                  page.locator('link[rel="canonical"]').count() == 1
+                  and page.locator('main a[href="index.html"]').count() >= 1
+                  and page.locator('main a[href="../guides/index.html"]').count() >= 1)
+            found = [w for w in FORBIDDEN_CLAIMS if w in low]
+            check(f"comparison {slug} makes no over-claim (compliant/guaranteed/audit-proof/certified)",
+                  not found, str(found))
+            check(f"comparison {slug} states the free limit and the Pro price honestly",
+                  "10 materials and 1 product" in low and "$19" in low and ("not on sale" in low or "not yet purchasable" in low))
+        page.goto(BASE + COMPARE[0], wait_until="load")
+        check("register-vs-spreadsheet page carries the side-by-side table with four statuses",
+              page.locator("main table").count() == 1
+              and "Contains" in page.inner_text("main table") and "Check" in page.inner_text("main table"))
+
         # ---------- 8c. help centre + template download ----------
         page.goto(BASE + "help.html", wait_until="load")
         page.evaluate("document.querySelectorAll('details').forEach(function (d) { d.open = true; })")
@@ -418,7 +457,7 @@ def run():
         import urllib.request
         from urllib.parse import urljoin, urlparse
         PUBLIC = ["index.html", "app.html", "help.html", "privacy.html", "terms.html", "methodology.html",
-                  "guides/index.html"] + ["guides/" + s for s in GUIDE_SLUGS]
+                  "guides/index.html", "compare/index.html"] + ["guides/" + s for s in GUIDE_SLUGS] + COMPARE
         broken = []
         seen = set()
         for pg in PUBLIC:
@@ -456,10 +495,10 @@ def run():
                 if r is None:
                     missing_files.append(str(r))
                     continue
-                f = os.path.join(SITE, "index.html") if r in ("", "guides/") else os.path.join(SITE, r)
+                f = os.path.join(SITE, "index.html") if r in ("", "guides/", "compare/") else os.path.join(SITE, r)
                 if not os.path.exists(f):
                     missing_files.append(r)
-            expected = {"", "app.html", "help.html", "methodology.html", "privacy.html", "terms.html", "guides/"} | {"guides/" + s for s in GUIDE_SLUGS}
+            expected = {"", "app.html", "help.html", "methodology.html", "privacy.html", "terms.html", "guides/", "compare/"} | {"guides/" + s for s in GUIDE_SLUGS} | set(COMPARE)
             sm_ok = not missing_files and expected.issubset(set(rels))
             sm_detail = f"{len(locs)} urls, missing files: {missing_files}"
         check("sitemap.xml covers every page and every target exists", sm_ok, sm_detail)
