@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy — AllergenLedger</title>
-<meta name="description" content="AllergenLedger runs entirely in your browser. No account, no upload, no analytics.">
+<meta name="description" content="AllergenLedger runs entirely in your browser: no account, no upload, no analytics and no cookies. Payments, when they open, are handled by Gumroad.">
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
@@ -30,37 +30,46 @@
 
   <div class="card" style="margin:26px 0">
     <h3>The short version</h3>
-    <p style="margin-bottom:0">AllergenLedger is a static web page. It has no backend server, no database, no account system and no analytics. The supplier specifications you paste or upload are processed by JavaScript running on your own device, and the records you create are stored in this browser's IndexedDB storage. We cannot see them.</p>
+    <p style="margin-bottom:0">AllergenLedger is a static web page. It has no backend server, no database, no account system, no analytics and no cookies. The supplier specifications you paste or upload are processed by JavaScript running on your own device, and the records you create are stored in this browser's IndexedDB storage. We cannot see them.</p>
   </div>
 
   <h2 style="font-size:1.25rem;margin-top:32px">What is stored, and where</h2>
   <ul>
     <li><b>Specification text and PDFs</b> — read on your device. The PDF is parsed locally by the bundled PDF.js reader. The file is not uploaded; only the text you extract is kept, and only if you save the material.</li>
     <li><b>Materials, products, labels and findings</b> — stored in IndexedDB under the <span class="mono">allergenledger</span> database in this browser profile.</li>
-    <li><b>Waitlist details</b> (landing page) — if you fill in the early access form, the values are written to this browser's localStorage and are not transmitted anywhere in this build.</li>
-    <li><b>No cookies</b> are set for tracking, and no third-party scripts, fonts or pixels are loaded.</li>
+    <li><b>Waitlist details</b> (landing page) — if you fill in the early access form, the values are written to this browser's localStorage and are not transmitted anywhere in this build. Nobody receives them, so treat the form as a note to yourself rather than a message to us.</li>
+    <li><b>No cookies</b> are set, no advertising pixel is loaded, and no third-party scripts, fonts or images are requested; every file the page needs is served from this site.</li>
   </ul>
+
+  <h2 style="font-size:1.25rem;margin-top:32px">Purchases, when a paid plan opens</h2>
+  <p>Paid plans will be sold through <b>Gumroad</b>, which acts as merchant of record. Gumroad — not this app — collects and processes the information needed to complete and bill your order (name, email address, payment details and any tax information), issues the receipt and handles refunds, under <a href="https://gumroad.com/privacy">Gumroad's privacy policy</a>. Pages hosted by Gumroad use Gumroad's own cookies for that purpose; this site does not.</p>
+  <p>Order, receipt and membership emails are sent by Gumroad, not by us. You can unsubscribe from Gumroad update emails with the unsubscribe link in any of those emails. We do not store full card numbers, and we never receive your card details from Gumroad.</p>
+  <p>Your workspace content stays on your device whether or not you have a paid plan.</p>
 
   <h2 style="font-size:1.25rem;margin-top:32px">What we never do</h2>
   <ul>
     <li>We do not upload, copy or read your supplier specs, formulations or label data.</li>
-    <li>We do not create a profile of you or your company.</li>
-    <li>We do not share data with third parties, because we do not have it.</li>
+    <li>We do not create a profile of you or your company, and we do not run analytics on your use of the app.</li>
+    <li>We do not sell personal data or share it with third parties, because we do not hold it.</li>
   </ul>
 
   <h2 style="font-size:1.25rem;margin-top:32px">Your control</h2>
-  <p>You can export everything as a single JSON file (Settings → Backup &amp; restore) and import it into another browser or computer. You can delete every record with the “Delete all data” button, or by clearing site data in your browser. Deleting data is immediate and cannot be undone by us, because we hold no copy.</p>
+  <p>You can export everything as a single JSON file (Settings → Backup &amp; restore) and import it into another browser or computer. You can delete every record with the “Delete all data” button, or by clearing site data in your browser. Deleting data is immediate and cannot be undone by us, because we hold no copy. Anything typed into the early access form sits in your browser and is deleted the same way.</p>
 
-  <h2 style="font-size:1.25rem;margin-top:32px">When payments open</h2>
-  <p>Paid plans will be sold through a merchant of record (Polar or Gumroad). At that point the billing provider — not this app — will process your name, email, card details and tax information under its own privacy policy. The app itself will still keep your workspace content on your device; a licence key only proves that a plan was paid for.</p>
+  <h2 style="font-size:1.25rem;margin-top:32px">Retention</h2>
+  <p>Data in your browser stays until you clear it. Purchase records held by Gumroad are kept by Gumroad as required for tax and accounting, and its retention rules are described in its own policy.</p>
+
+  <h2 style="font-size:1.25rem;margin-top:32px">Your rights</h2>
+  <p>Because this site holds no personal data on a server, the usual access, correction and deletion requests mostly concern the purchase record held by Gumroad. If you have bought something from us, reply to your receipt email and we will help, including by passing a request to Gumroad where it belongs. EU and UK users may also complain to their local supervisory authority.</p>
+  <p>Before a paid plan is on sale there is no support inbox to write to; the early access form does not deliver messages. A support address will be published on this page before checkout opens.</p>
 
   <h2 style="font-size:1.25rem;margin-top:32px">Data you put in about other people</h2>
   <p>Supplier contact names, customer names or auditor names that you type into notes are stored on your device like everything else. Do not paste personal data you are not entitled to keep.</p>
 
-  <h2 style="font-size:1.25rem;margin-top:32px">Housekeeping</h2>
-  <p>This preview is operated by the independent developer of AllergenLedger. Because the application stores no personal data on a server, there is no data controller processing to describe beyond the hosting provider that serves these static files — and that provider sees only ordinary web-server request logs (IP address, user agent, requested file), as any website does.</p>
+  <h2 style="font-size:1.25rem;margin-top:32px">Who runs this site</h2>
+  <p>This preview is operated by the independent developer of AllergenLedger. Because the application stores no personal data on a server, there is no data controller processing to describe beyond the hosting provider that serves these static files — and that provider sees only ordinary web-server request logs (IP address, user agent, requested file), as any website does. The trading name and business contact details that a commercial site should show will be listed here before a paid plan is sold.</p>
 
-  <p class="small muted" style="margin-top:36px">This page is a plain-language summary of how the preview build works. It is not legal advice. If you need a data-processing agreement for a regulated procurement, contact us before deployment.</p>
+  <p class="small muted" style="margin-top:36px">This page is a plain-language summary of how the build works. It is not legal advice. If you need a data-processing agreement for a regulated procurement, ask before deployment — see <a href="terms.html">Terms</a>. Refunds and cancellation are described in the <a href="refund.html">Refund &amp; cancellation policy</a>.</p>
   <p><a href="index.html">← Back to AllergenLedger</a></p>
 </main>
 
@@ -70,6 +79,7 @@
       <span>© 2026 AllergenLedger (preview build)</span>
       <span class="spacer"></span>
       <a href="terms.html">Terms</a>
+      <a href="refund.html">Refunds</a>
       <a href="methodology.html">Methodology</a>
       <a href="guides/index.html">Guides</a>
       <a href="app.html?sample=1">Demo</a>

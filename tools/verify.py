@@ -338,10 +338,25 @@ def run():
         # ---------- 8. legal pages ----------
         for name, needle in (("privacy.html", "never leave your browser"),
                              ("terms.html", "not legal advice"),
+                             ("refund.html", "14 days"),
                              ("methodology.html", "roll-up")):
             page.goto(BASE + name, wait_until="load")
             body = page.inner_text("main")
             check(f"{name} renders", needle.lower() in body.lower(), body[:100])
+
+        # the three legal pages link each other, and terms sends support to the Gumroad receipt
+        # instead of the local-only early access form (which nobody receives)
+        legal_links_ok = True
+        for name in ("privacy.html", "terms.html", "refund.html"):
+            page.goto(BASE + name, wait_until="load")
+            hrefs = set(page.evaluate("Array.from(document.querySelectorAll('a[href]')).map(a => a.getAttribute('href'))"))
+            if not ({"privacy.html", "terms.html", "refund.html"} - {name}).issubset(hrefs):
+                legal_links_ok = False
+        check("privacy, terms and refund pages link each other", legal_links_ok)
+        page.goto(BASE + "terms.html", wait_until="load")
+        terms_body = page.inner_text("main").lower()
+        check("terms sends support to the receipt and warns the early access form is local-only",
+              "reply to your receipt email" in terms_body and "does not send them to us" in terms_body)
 
         # ---------- 8b. guides ----------
         GUIDE_SLUGS = [
@@ -456,7 +471,7 @@ def run():
         # every internal link and asset on every public page resolves
         import urllib.request
         from urllib.parse import urljoin, urlparse
-        PUBLIC = ["index.html", "app.html", "help.html", "privacy.html", "terms.html", "methodology.html",
+        PUBLIC = ["index.html", "app.html", "help.html", "privacy.html", "terms.html", "refund.html", "methodology.html",
                   "guides/index.html", "compare/index.html"] + ["guides/" + s for s in GUIDE_SLUGS] + COMPARE
         broken = []
         seen = set()

@@ -16,8 +16,9 @@ guides/index.html        SEO 가이드 15편 목록(영문)
 guides/*.html            가이드 15편(매트릭스, EU14/US9, 공급사 스펙 필드, May contain vs Contains, 재점검 주기, 스프레드시트 한계, 변경통보, 교차접촉, 참깨, 인쇄 전 라벨점검, 코패커 질문지, 감사추적, 공급사 설문지, 1페이지 선언서, 위험평가)
 help.html                도움말 센터·온보딩 체크리스트·FAQ 10문·알려진 한계·플랜 안내
 assets/downloads/allergen-matrix-template-v1.xlsx  무료 엑셀 매트릭스 템플릿(7시트, EU14+US9 15열, 4단계 드롭다운, 롤업 수식, Declaration Log)
-privacy.html             개인정보 처리 안내 (로컬퍼스트 설명)
+privacy.html             개인정보 처리 안내 (로컬퍼스트 설명 + Gumroad 결제 고지)
 terms.html               이용약관 (면책: decision support, not legal advice)
+refund.html              환불·구독 취소 정책 (14일, Gumroad 경유, EU/UK 철회권)
 methodology.html         추출·롤업·라벨 대조·90일 규칙의 실제 동작과 한계
 sitemap.xml / robots.txt 검색엔진용 사이트맵(모든 공개 페이지)과 크롤 규칙
 assets/css/site.css      랜딩·법적 페이지
@@ -53,7 +54,7 @@ cd work && python3 -m http.server 8000
 
 ```
 python3 tools/run_tests.py     →  69/69 통과 (추출·롤업·라벨 대조·경과일·CSV·XLSX·IndexedDB)
-python3 tools/verify.py        →  99/99 통과 (가이드 15페이지·전체 내부 링크·sitemap·JS 오류 0건 포함)
+python3 tools/verify.py        →  114/114 통과 (가이드 15페이지·법적 페이지 4장·전체 내부 링크·sitemap·JS 오류 0건 포함)
 ```
 
 `tools/verify.py`가 실제로 확인하는 것:
@@ -69,12 +70,20 @@ python3 tools/verify.py        →  99/99 통과 (가이드 15페이지·전체 
 | PDF | 2페이지 스펙 PDF를 업로드 → PDF.js로 기기 내 추출 → 후보 4종 표시 → 소재 생성 |
 | 내보내기 | 매트릭스 CSV(BOM·헤더), XLSX(openpyxl로 열어 시트·헤더·행 확인), findings CSV, JSON 백업 |
 | 인쇄 | 감사 리포트가 A4 가로 PDF 1장으로 렌더링 |
-| 법적 페이지 | privacy/terms/methodology 렌더링 |
-| 가이드 | guides/index.html 카드 15개, 15편 렌더링·본문·canonical·목록 역링크, 전체 공개 페이지 내부 링크/자산 200, sitemap.xml 22개 URL과 파일 일치 |
+| 법적 페이지 | privacy/terms/refund/methodology 렌더링, 세 장의 상호 링크, terms의 문의처가 로컬 전용 폼이 아님 |
+| 가이드 | guides/index.html 카드 15개, 15편 렌더링·본문·canonical·목록 역링크, 전체 공개 페이지 내부 링크/자산 200, sitemap.xml 26개 URL과 파일 일치 |
 | 도움말·템플릿 | help.html FAQ 10문 렌더링·플랜 한도 문구, guides에서 템플릿 다운로드 링크, 내려받은 XLSX를 openpyxl로 열어 7시트·15개 알레르겐 열·4단계 드롭다운·Declaration Log 헤더/드롭다운/수식 확인 |
 | 모바일 | 390px에서 가로 오버플로 없음(랜딩·앱·가이드), 스크린샷 14장 |
 
 검증 산출물: `qa/verify-report.json`, `qa/01~21-*.png`, `qa/audit-report.pdf`, `qa/allergen-matrix.xlsx`, `qa/allergen-matrix.csv`, `qa/allergen-findings.csv`, `qa/backup.json`.
+
+## 법적 페이지 (2026-12-17 통합)
+
+뮤즈 약관·개인정보·환불 영문 초안 v2를 실제 동작과 대조해 사이트에 통합했다. `terms.html`(9항: 서비스·콘텐츠·정확성·플랜/Gumroad·무료 자료 라이선스·금지 행위·변경·책임·문의), `privacy.html`(저장 위치·Gumroad 결제·쿠키/애널리틱스 없음·보유·권리), `refund.html`(신규: 14일·구독 취소·EU/UK 철회권·분쟁·처리) 3장이며 서로 링크된다.
+
+문구 기준(코드 확인): 서버 없음, 기록은 IndexedDB `allergenledger`, 얼리액세스 폼은 localStorage만·미전송, 외부 스크립트/쿠키/픽셀 0, 메일 발송·영수증·환불 주체는 Gumroad(merchant of record), 라이선스 키 발급·검증 없음. 그래서 약관은 “membership access”로 쓰고 키·회수 표현을 넣지 않았다.
+
+게시 전 지영 님이 정할 것: ① 지원 이메일 ② 운영 주체(상호·연락처) 표기 — 집 주소는 노출하지 않음 ③ Gumroad 상품 Settings > Specify a refund policy에 같은 14일 문구 입력 ④ Gumroad 웨이트리스트 임베드 도입 여부(도입하면 privacy의 “수집 없음” 문구를 다시 써야 함).
 
 > 헤드리스 Chromium은 `LD_LIBRARY_PATH=/workspace/.sysroot/usr/lib/x86_64-linux-gnu:/workspace/.sysroot/lib/x86_64-linux-gnu`와 `FONTCONFIG_FILE=/workspace/tmp/fonts.conf`를 설정해야 실행된다.
 
