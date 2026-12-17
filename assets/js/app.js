@@ -1,0 +1,1370 @@
+/*
+ * AllergenLedger — application UI
+ * Vanilla JS, no build step, no network calls. All data stays in IndexedDB.
+ */
+(function () {
+  'use strict';
+
+  var A = AL.Allergens, X = AL.Extract, M = AL.Matrix, S = AL.Store, XLSX = AL.XLSX;
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  var state = {
+    settings: null,
+    materials: [],
+    products: [],
+    route: { name: 'materials' },
+    filter: { q: '', mode: 'all' },
+    showAllLabelRows: false,
+    today: M.todayISO()
+  };
+
+  var LIMITS = {
+    'free': { materials: 10, products: 1, label: 'Free' },
+    'pro-trial': { materials: 300, products: 30, label: 'Pro trial' },
+    'pro': { materials: 300, products: 30, label: 'Pro' },
+    'consultant': { materials: 2000, products: 300, label: 'Consultant' },
+    'lite': { materials: 300, products: 30, label: 'Lite' }
+  };
+
+  function limits() { return LIMITS[state.settings.plan] || LIMITS.free; }
+
+  /* ---------------- data helpers ---------------- */
+
+  function materialById(id) {
+    for (var i = 0; i < state.materials.length; i++) if (state.materials[i].id === id) return state.materials[i];
+    return null;
+  }
+  function productById(id) {
+    for (var i = 0; i < state.products.length; i++) if (state.products[i].id === id) return state.products[i];
+    return null;
+  }
+  function materialsById() {
+    var map = {};
+    state.materials.forEach(function (m) { map[m.id] = m; });
+    return map;
+  }
+  function preset() { return state.settings.preset || 'eu'; }
+  function allergenIds() {
+    return A.idsForPreset(preset(), state.settings.customIds);
+  }
+
+  function saveSettings() { return S.saveSettings(state.settings); }
+
+  function upsertMaterial(mat) {
+    var idx = -1;
+    state.materials.forEach(function (m, i) { if (m.id === mat.id) idx = i; });
+    if (idx >= 0) state.materials[idx] = mat; else state.materials.push(mat);
+    return S.put('materials', mat);
+  }
+  function upsertProduct(p) {
+    var idx = -1;
+    state.products.forEach(function (x, i) { if (x.id === p.id) idx = i; });
+    if (idx >= 0) state.products[idx] = p; else state.products.push(p);
+    return S.put('products', p);
+  }
+
+  function toast(msg, isErr) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.className = 'toast'; }, 2600);
+  }
+
+  function download(filename, data, mime) {
+    var blob = data instanceof Blob ? data : new Blob([data], { type: mime || 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  }
+
+  function today() { return state.today; }
+
+  function ageBadge(mat) {
+    var age = M.specAge(mat, today(), state.settings.reviewDays);
+    if (age.missing) return '<span class="chip st-chk">No spec date</span>';
+    if (age.stale) return '<span class="chip st-m" title="Review cycle ' + age.reviewDays + ' days, due ' + esc(age.nextReview) + '">' + age.days + ' days — review</span>';
+    return '<span class="chip st-n" title="Next review ' + esc(age.nextReview) + '">' + age.days + ' days</span>';
+  }
+
+  function statusChip(st, label) {
+    var map = { C: 'st-c', M: 'st-m', CHECK: 'st-chk', N: 'st-n' };
+    var text = label || (st === 'C' ? 'Contains' : st === 'M' ? 'May contain' : st === 'CHECK' ? 'Check' : 'None');
+    return '<span class="chip ' + (map[st] || 'st-chk') + '">' + esc(text) + '</span>';
+  }
+
+  function productVerdict(product) {
+    var computed = M.rollup(product, materialsById(), allergenIds());
+    var audit = M.audit({
+      product: product, computed: computed, labelStates: product.labelStates || {},
+      materialsById: materialsById(), allergenIds: allergenIds(), today: today(),
+      reviewDays: state.settings.reviewDays, preset: preset()
+    });
+    return { computed: computed, audit: audit };
+  }
+
+  function verdictChip(audit) {
+    var map = {
+      critical: ['sev-critical', 'Label gap'],
+      high: ['sev-high', 'Fix needed'],
+      review: ['sev-medium', 'Review'],
+      minor: ['sev-low', 'Minor note'],
+      clear: ['sev-ok', 'Clear']
+    };
+    var v = map[audit.verdict] || map.review;
+    return '<span class="chip ' + v[0] + '">' + v[1] + '</span>';
+  }
+
+  function highlight(text, term) {
+    var safe = esc(text);
+    if (!term) return safe;
+    var t = esc(term);
+    try {
+      var i = safe.toLowerCase().indexOf(t.toLowerCase());
+      if (i === -1) return safe;
+      return safe.slice(0, i) + '<mark>' + safe.slice(i, i + t.length) + '</mark>' + safe.slice(i + t.length);
+    } catch (e) { return safe; }
+  }
+
+  /* ---------------- routing ---------------- */
+
+  function parseRoute() {
+    var h = (location.hash || '').replace(/^#\/?/, '');
+    var parts = h.split('/').filter(Boolean);
+    if (!parts.length) return { name: 'dashboard' };
+    return { name: parts[0], id: parts[1] || null };
+  }
+
+  function go(hash) { location.hash = hash; }
+
+  function route() {
+    state.route = parseRoute();
+    render();
+  }
+
+  function render() {
+    var view = $('#view');
+    var r = state.route;
+    var html = '';
+    if (!state.materials.length && !state.products.length && (r.name === 'dashboard' || r.name === 'welcome')) {
+      html = viewWelcome();
+    } else if (r.name === 'dashboard') {
+      html = viewDashboard();
+    } else if (r.name === 'materials') {
+      html = r.id ? viewMaterial(r.id) : viewMaterials();
+    } else if (r.name === 'products') {
+      html = r.id ? viewProduct(r.id) : viewProducts();
+    } else if (r.name === 'matrix') {
+      html = viewMatrix();
+    } else if (r.name === 'settings') {
+      html = viewSettings();
+    } else {
+      html = viewDashboard();
+    }
+    view.innerHTML = html;
+    updateNav();
+    window.scrollTo(0, 0);
+  }
+
+  function updateNav() {
+    var name = state.route.name;
+    $$('.nav a').forEach(function (a) {
+      var target = a.getAttribute('data-nav');
+      a.classList.toggle('active', target === name || (name === 'dashboard' && target === 'materials'));
+    });
+    var plan = limits();
+    var chip = $('#plan-chip');
+    chip.textContent = plan.label;
+    chip.className = 'plan-chip ' + (state.settings.plan === 'free' ? 'free' : (state.settings.plan === 'pro-trial' ? 'trial' : ''));
+    $('#ws-name').textContent = state.settings.workspace || 'My workspace';
+  }
+
+  var ACTIONS = {};
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var fn = ACTIONS[el.getAttribute('data-act')];
+    if (!fn) return;
+    e.preventDefault();
+    fn(el);
+  });
+
+  document.addEventListener('change', function (e) {
+    var fileAct = e.target.closest && e.target.closest('[data-act]');
+    if (fileAct && fileAct.getAttribute('data-act') === 'pdfSelected') {
+      ACTIONS.pdfSelected();
+      return;
+    }
+    var el = e.target.closest('[data-set]');
+    if (!el) return;
+    var target = el.getAttribute('data-set');
+    var id = el.getAttribute('data-id');
+    var val = el.type === 'checkbox' ? el.checked : el.value;
+    if (target === 'material.notes') {
+      var m = materialById(id); if (!m) return;
+      m.notes = val; m.updatedAt = new Date().toISOString();
+      upsertMaterial(m); toast('Note saved');
+    } else if (target === 'product.labelText') {
+      var p = productById(id); if (!p) return;
+      p.labelText = val; p.updatedAt = new Date().toISOString();
+      upsertProduct(p); render();
+    } else if (target === 'product.notes') {
+      var p2 = productById(id); if (!p2) return;
+      p2.notes = val; upsertProduct(p2); toast('Note saved');
+    } else if (target === 'settings.preset') {
+      state.settings.preset = val; saveSettings(); render();
+    } else if (target === 'settings.reviewDays') {
+      state.settings.reviewDays = Math.max(1, Number(val) || 90); saveSettings(); render();
+    } else if (target === 'settings.workspace') {
+      state.settings.workspace = val; saveSettings(); updateNav();
+    } else if (target === 'product.material') {
+      var prod = productById(id); if (!prod) return;
+      var row = el.closest('[data-row]');
+      var idx = Number(row.getAttribute('data-row'));
+      prod.materials[idx].materialId = val;
+      upsertProduct(prod); render();
+    } else if (target === 'product.qty') {
+      var prod2 = productById(id); if (!prod2) return;
+      var row2 = el.closest('[data-row]');
+      prod2.materials[Number(row2.getAttribute('data-row'))].qty = Number(val) || 0;
+      upsertProduct(prod2); render();
+    } else if (target === 'product.unit') {
+      var prod3 = productById(id); if (!prod3) return;
+      var row3 = el.closest('[data-row]');
+      prod3.materials[Number(row3.getAttribute('data-row'))].unit = val;
+      upsertProduct(prod3); render();
+    } else if (target === 'filter.mode') {
+      state.filter.mode = val;
+      var tbody2 = $('#materials-tbody');
+      if (tbody2) tbody2.innerHTML = materialRows();
+    } else if (target === 'settings.custom') {
+      var ids = state.settings.customIds || A.allIds.slice();
+      var aid = el.getAttribute('data-id');
+      if (el.checked) { if (ids.indexOf(aid) === -1) ids.push(aid); }
+      else ids = ids.filter(function (x) { return x !== aid; });
+      state.settings.customIds = ids; saveSettings(); render();
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    var el = e.target.closest('[data-live]');
+    if (!el) return;
+    var target = el.getAttribute('data-live');
+    if (target === 'filter.q') {
+      state.filter.q = el.value;
+      var tbody = $('#materials-tbody');
+      if (tbody) tbody.innerHTML = materialRows();
+    } else if (target === 'label.text') {
+      var p = productById(el.getAttribute('data-id'));
+      if (p) p.labelText = el.value;
+    } else if (target === 'material.notes') {
+      var m = materialById(el.getAttribute('data-id'));
+      if (m) m.notes = el.value;
+    }
+  });
+
+  /* ---------------- views: welcome / dashboard ---------------- */
+
+  function viewWelcome() {
+    return '' +
+      '<div class="card card-pad" style="max-width:760px;margin:40px auto;text-align:center">' +
+      '<div class="eyebrow">Welcome</div>' +
+      '<h1>Turn a supplier spec into an allergen record you can show an auditor</h1>' +
+      '<p class="muted" style="max-width:560px;margin:0 auto 18px">Paste a spec (or upload the PDF), confirm the allergens it names, and AllergenLedger builds the product matrix and checks your label against it. Everything stays in this browser.</p>' +
+      '<div class="row" style="justify-content:center">' +
+      '<button class="btn btn-primary" data-act="loadSample">Load the sample workspace</button>' +
+      '<button class="btn" data-act="openMaterialModal">Start with my own spec</button>' +
+      '</div>' +
+      '<p class="small muted" style="margin-top:16px">The sample uses invented suppliers and specs so you can see the whole flow in 30 seconds.</p>' +
+      '</div>';
+  }
+
+  function viewDashboard() {
+    var ids = allergenIds();
+    var totalCheck = 0, stale = 0, contains = 0;
+    state.materials.forEach(function (m) {
+      ids.forEach(function (id) { if (M.materialStatus(m, id) === 'CHECK') totalCheck++; });
+      if (M.specAge(m, today(), state.settings.reviewDays).stale) stale++;
+    });
+    var reports = state.products.map(function (p) {
+      var v = productVerdict(p);
+      ids.forEach(function (id) { if (v.computed[id].status === 'C') contains++; });
+      return { p: p, v: v };
+    });
+    var critical = reports.reduce(function (n, r) { return n + (r.v.audit.counts.critical || 0); }, 0);
+
+    return '' +
+      '<div class="page-head"><div><h1>' + esc(state.settings.workspace || 'My workspace') + '</h1>' +
+      '<div class="sub">Allergen records, product matrices and label checks</div></div>' +
+      '<div class="spacer"></div>' +
+      '<button class="btn" data-act="openMaterialModal">+ Material</button>' +
+      '<button class="btn btn-primary" data-act="openProductModal">+ Product</button></div>' +
+      (state.settings.demo ? demoBanner() : '') +
+      '<div class="hero-strip" style="margin-bottom:18px">' +
+      '<div class="stat"><b>' + state.materials.length + '</b><span>materials on file</span></div>' +
+      '<div class="stat"><b>' + state.products.length + '</b><span>products</span></div>' +
+      '<div class="stat"><b>' + totalCheck + '</b><span>unconfirmed allergen cells</span></div>' +
+      '<div class="stat"><b>' + (critical || stale) + '</b><span>' + (critical ? 'label gap(s) to fix' : 'spec(s) past review date') + '</span></div>' +
+      '</div>' +
+      '<div class="grid-2">' +
+      '<div class="card"><div class="card-head"><h2>Products at a glance</h2><span class="spacer"></span><a class="btn btn-sm" href="#/matrix">Open matrix</a></div>' +
+      '<div class="card-body" style="padding:0">' +
+      (reports.length ? '<div class="table-wrap" style="border:0;border-radius:0"><table class="data"><thead><tr><th>Product</th><th>Contains</th><th>May contain</th><th>Label check</th></tr></thead><tbody>' +
+        reports.map(function (r) {
+          var c = ids.filter(function (id) { return r.v.computed[id].status === 'C'; }).length;
+          var mm = ids.filter(function (id) { return r.v.computed[id].status === 'M'; }).length;
+          return '<tr><td><a href="#/products/' + esc(r.p.id) + '"><b>' + esc(r.p.name) + '</b></a><div class="small muted">' + esc(r.p.sku || '') + '</div></td>' +
+            '<td>' + c + '</td><td>' + mm + '</td><td>' + verdictChip(r.v.audit) + '</td></tr>';
+        }).join('') + '</tbody></table></div>'
+        : '<div class="empty">No products yet. <button class="btn btn-sm" data-act="openProductModal">Create one</button></div>') +
+      '</div></div>' +
+      '<div class="card"><div class="card-head"><h2>Needs attention</h2></div><div class="card-body">' +
+      attentionList() +
+      '</div></div>' +
+      '</div>';
+  }
+
+  function demoBanner() {
+    return '<div class="banner demo" style="margin-bottom:16px">' +
+      '<b>Sample workspace.</b> Every supplier, spec and label here is invented for the demo — no real company data is used. ' +
+      '<button class="btn btn-sm" data-act="clearData" style="margin-left:8px">Clear and start empty</button>' +
+      '<button class="btn btn-sm" data-act="exportBackup" style="margin-left:6px">Back up sample</button>' +
+      '</div>';
+  }
+
+  function attentionList() {
+    var ids = allergenIds();
+    var items = [];
+    state.materials.forEach(function (m) {
+      var age = M.specAge(m, today(), state.settings.reviewDays);
+      if (age.stale) items.push({ sev: 'sev-medium', text: 'Spec for <b>' + esc(m.name) + '</b> is ' + age.days + ' days old — review due ' + esc(age.nextReview), href: '#/materials/' + esc(m.id) });
+      var checks = ids.filter(function (id) { return M.materialStatus(m, id) === 'CHECK'; }).length;
+      if (checks) items.push({ sev: 'sev-chk', text: '<b>' + esc(m.name) + '</b> has ' + checks + ' unconfirmed allergen' + (checks > 1 ? 's' : ''), href: '#/materials/' + esc(m.id) });
+    });
+    state.products.forEach(function (p) {
+      var v = productVerdict(p);
+      if (v.audit.counts.critical) items.unshift({ sev: 'sev-critical', text: '<b>' + esc(p.name) + '</b>: ' + v.audit.counts.critical + ' allergen(s) missing from the label', href: '#/products/' + esc(p.id) });
+    });
+    if (!items.length) return '<p class="muted small">Nothing outstanding. Every allergen cell is confirmed and every spec is inside its review cycle.</p>';
+    return items.slice(0, 8).map(function (i) {
+      return '<div class="row tight" style="padding:7px 0;border-bottom:1px solid var(--line)"><span class="chip ' + i.sev + '">' + (i.sev === 'sev-critical' ? 'Fix' : i.sev === 'sev-medium' ? 'Review' : 'Check') + '</span>' +
+        '<a href="' + i.href + '" style="color:var(--ink)">' + i.text + '</a></div>';
+    }).join('');
+  }
+
+  /* ---------------- views: materials ---------------- */
+
+  function materialRows() {
+    var ids = allergenIds();
+    var q = (state.filter.q || '').toLowerCase();
+    var mode = state.filter.mode;
+    var rows = state.materials.slice().sort(function (a, b) { return (a.name || '').localeCompare(b.name || ''); });
+    rows = rows.filter(function (m) {
+      if (q && (m.name + ' ' + (m.supplier || '') + ' ' + (m.specRef || '')).toLowerCase().indexOf(q) === -1) return false;
+      if (mode === 'all') return true;
+      var checks = ids.filter(function (id) { return M.materialStatus(m, id) === 'CHECK'; }).length;
+      if (mode === 'check') return checks > 0;
+      if (mode === 'stale') return M.specAge(m, today(), state.settings.reviewDays).stale;
+      if (mode === 'contains') return ids.some(function (id) { return M.materialStatus(m, id) === 'C'; });
+      return true;
+    });
+    if (!rows.length) {
+      return '<tr><td colspan="6"><div class="empty">No material matches this filter.</div></td></tr>';
+    }
+    return rows.map(function (m) {
+      var cIds = ids.filter(function (id) { return M.materialStatus(m, id) === 'C'; });
+      var mIds = ids.filter(function (id) { return M.materialStatus(m, id) === 'M'; });
+      var checks = ids.filter(function (id) { return M.materialStatus(m, id) === 'CHECK'; }).length;
+      var chips = cIds.slice(0, 3).map(function (id) { return statusChip('C', A.displayName(id, preset())); }).join(' ');
+      var chipsM = mIds.slice(0, 2).map(function (id) { return statusChip('M', A.displayName(id, preset())); }).join(' ');
+      if (cIds.length > 3) chips += ' <span class="tag">+' + (cIds.length - 3) + '</span>';
+      return '<tr>' +
+        '<td><a href="#/materials/' + esc(m.id) + '"><b>' + esc(m.name) + '</b></a>' +
+        (m.supplier ? '<div class="small muted">' + esc(m.supplier) + '</div>' : '') + '</td>' +
+        '<td class="nowrap">' + esc(m.specDate || '—') + '<div class="small muted">' + esc(m.specRef || '') + '</div></td>' +
+        '<td class="nowrap">' + ageBadge(m) + '</td>' +
+        '<td>' + (chips + ' ' + chipsM || '<span class="muted small">None</span>') + '</td>' +
+        '<td class="num">' + (checks ? '<span class="chip st-chk">' + checks + '</span>' : '<span class="chip st-n">0</span>') + '</td>' +
+        '<td class="nowrap"><a class="btn btn-sm" href="#/materials/' + esc(m.id) + '">Open</a></td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  function viewMaterials() {
+    var ids = allergenIds();
+    var checkCells = 0;
+    state.materials.forEach(function (m) {
+      ids.forEach(function (id) { if (M.materialStatus(m, id) === 'CHECK') checkCells++; });
+    });
+    return '' +
+      '<div class="page-head"><div><h1>Materials</h1><div class="sub">' + state.materials.length + ' on file · ' + checkCells + ' unconfirmed allergen cells</div></div>' +
+      '<div class="spacer"></div>' +
+      '<button class="btn" data-act="exportMaterialsCsv">Export CSV</button>' +
+      '<button class="btn btn-primary" data-act="openMaterialModal">+ New material</button></div>' +
+      '<div class="card"><div class="card-head" style="gap:10px;flex-wrap:wrap">' +
+      '<input type="search" placeholder="Search material, supplier or spec ref" data-live="filter.q" value="' + esc(state.filter.q) + '" style="max-width:320px">' +
+      '<select data-set="filter.mode" style="max-width:190px">' +
+      ['all|All materials', 'check|Unconfirmed', 'stale|Specs to review', 'contains|With allergens'].map(function (o) {
+        var v = o.split('|');
+        return '<option value="' + v[0] + '"' + (state.filter.mode === v[0] ? ' selected' : '') + '>' + v[1] + '</option>';
+      }).join('') + '</select>' +
+      '</div><div class="table-wrap" style="border:0;border-radius:0"><table class="data"><thead><tr>' +
+      '<th>Material</th><th>Spec</th><th>Age</th><th>Detected allergens</th><th>To check</th><th></th>' +
+      '</tr></thead><tbody id="materials-tbody">' + materialRows() + '</tbody></table></div></div>';
+  }
+
+  function evidenceBlock(evList) {
+    return (evList || []).map(function (ev) {
+      return '<div class="evidence ' + esc(ev.kind) + '">' + highlight(ev.text, ev.matched) +
+        '<div class="ev-meta">' + (ev.kind === 'may' ? 'may contain / shared facility' : ev.kind === 'negative' ? 'free-from claim' : 'contains') +
+        (ev.page ? ' · p.' + esc(ev.page) : '') + (ev.matched ? ' · matched “' + esc(ev.matched) + '”' : '') + '</div></div>';
+    }).join('');
+  }
+
+  function viewMaterial(id) {
+    var m = materialById(id);
+    if (!m) return '<div class="empty">Material not found. <a href="#/materials">Back to materials</a></div>';
+    var ids = allergenIds();
+    var detected = ids.filter(function (aid) { return M.materialStatus(m, aid) === 'C' || M.materialStatus(m, aid) === 'M'; });
+    var checks = ids.filter(function (aid) { return M.materialStatus(m, aid) === 'CHECK'; });
+    var evIds = Object.keys(m.evidence || {});
+    var usedIn = state.products.filter(function (p) {
+      return (p.materials || []).some(function (i) { return i.materialId === m.id; });
+    });
+
+    return '' +
+      '<div class="page-head"><div><a href="#/materials" class="small">← Materials</a>' +
+      '<h1 style="margin-top:4px">' + esc(m.name) + '</h1>' +
+      '<div class="sub">' + esc(m.supplier || 'No supplier') + (m.specRef ? ' · ' + esc(m.specRef) : '') + ' · spec ' + esc(m.specDate || 'no date') + '</div></div>' +
+      '<div class="spacer"></div>' + ageBadge(m) +
+      '<button class="btn" data-act="openMaterialModal" data-id="' + esc(m.id) + '">Edit details</button>' +
+      '<button class="btn" data-act="rescanMaterial" data-id="' + esc(m.id) + '">Re-scan spec</button>' +
+      '<button class="btn btn-danger" data-act="deleteMaterial" data-id="' + esc(m.id) + '">Delete</button></div>' +
+      (usedIn.length ? '<div class="banner" style="margin-bottom:16px">Used in ' + usedIn.map(function (p) {
+        return '<a href="#/products/' + esc(p.id) + '">' + esc(p.name) + '</a>';
+      }).join(', ') + '. Changing a status here changes those matrices.</div>' : '') +
+      '<div class="grid-2">' +
+      '<div class="stack">' +
+      '<div class="card"><div class="card-head"><h2>What the spec says</h2><span class="spacer"></span>' +
+      '<span class="small muted">' + (m.source === 'pdf' ? 'from PDF' : 'from pasted text') + '</span></div><div class="card-body">' +
+      (evIds.length ? evIds.map(function (aid) {
+        var st = M.materialStatus(m, aid);
+        return '<div style="margin-bottom:14px"><div class="row tight" style="margin-bottom:6px">' +
+          '<b>' + esc(A.displayName(aid, preset())) + '</b>' + statusChip(st) + '</div>' +
+          evidenceBlock(m.evidence[aid]) + '</div>';
+      }).join('') : '<p class="muted small">No allergen statement was found in this spec text. That is not the same as "none" — confirm with the supplier.</p>') +
+      '</div></div>' +
+      '<div class="card"><div class="card-head"><h2>Spec text</h2><span class="spacer"></span><span class="small muted">stays on this device</span></div>' +
+      '<div class="card-body"><details><summary class="small muted" style="cursor:pointer">Show raw spec text (' + (m.rawText || '').length + ' chars)</summary>' +
+      '<pre class="mono" style="white-space:pre-wrap;background:#f7faf8;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;max-height:340px;overflow:auto">' + esc(m.rawText || '') + '</pre></details>' +
+      '<label class="field" style="margin-top:14px;margin-bottom:0"><span>Reviewer note</span>' +
+      '<textarea data-live="material.notes" data-set="material.notes" data-id="' + esc(m.id) + '" style="min-height:70px" placeholder="e.g. asked supplier for an updated allergen statement on 12 Dec">' + esc(m.notes || '') + '</textarea></label>' +
+      '</div></div>' +
+      '</div>' +
+      '<div class="stack">' +
+      '<div class="card"><div class="card-head"><h2>Your decisions</h2><span class="spacer"></span>' +
+      '<span class="small muted">saved as you click</span></div><div class="card-body" style="padding:10px 12px">' +
+      '<table class="data" style="font-size:.85rem"><thead><tr><th>Allergen</th><th style="text-align:center">Status</th></tr></thead><tbody>' +
+      ids.map(function (aid) {
+        var st = M.materialStatus(m, aid);
+        return '<tr><td>' + esc(A.displayName(aid, preset())) +
+          (m.evidence && m.evidence[aid] ? ' <span class="tag">cited</span>' : '') + '</td><td style="text-align:center">' +
+          '<div class="seg" role="group">' +
+          ['C', 'M', 'N', 'CHECK'].map(function (v) {
+            return '<button type="button" data-act="matStatus" data-id="' + esc(aid) + '" data-material="' + esc(m.id) + '" data-v="' + v + '" class="' + (st === v ? 'on' : '') + '">' + (v === 'CHECK' ? '?' : v) + '</button>';
+          }).join('') + '</div></td></tr>';
+      }).join('') +
+      '</tbody></table>' +
+      '<div class="row tight" style="margin-top:12px">' +
+      '<button class="btn btn-sm" data-act="confirmRestNone" data-id="' + esc(m.id) + '">Confirm remaining as None (' + checks.length + ')</button>' +
+      '<button class="btn btn-sm" data-act="resetCheck" data-id="' + esc(m.id) + '">Reset unconfirmed to ?</button>' +
+      '</div>' +
+      '<p class="field-hint" style="margin-top:10px"><b>?</b> means nobody has checked that allergen yet. It never counts as "none".</p>' +
+      '</div></div>' +
+      '<div class="card"><div class="card-head"><h2>Record</h2></div><div class="card-body">' +
+      '<dl class="kv"><dt>Supplier</dt><dd>' + esc(m.supplier || '—') + '</dd>' +
+      '<dt>Spec reference</dt><dd>' + esc(m.specRef || '—') + '</dd>' +
+      '<dt>Spec date</dt><dd>' + esc(m.specDate || '—') + '</dd>' +
+      '<dt>Review cycle</dt><dd>' + (m.reviewDays || state.settings.reviewDays) + ' days (due ' + esc(M.specAge(m, today(), state.settings.reviewDays).nextReview || '—') + ')</dd>' +
+      '<dt>Confirmed</dt><dd>' + (ids.length - checks.length) + ' of ' + ids.length + ' allergens</dd>' +
+      '<dt>Last change</dt><dd class="small">' + esc((m.updatedAt || '').slice(0, 16).replace('T', ' ')) + '</dd></dl>' +
+      '</div></div>' +
+      '</div></div>';
+  }
+
+  /* ---------------- material modal ---------------- */
+
+  var modalState = {};
+
+  function closeModal() { $('#modal-root').innerHTML = ''; }
+
+  function openModal(html) {
+    var root = $('#modal-root');
+    root.innerHTML = '<div class="modal-backdrop"><div class="modal">' + html + '</div></div>';
+    var backdrop = root.firstElementChild;
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop) closeModal();
+    });
+  }
+
+  ACTIONS.closeModal = function () { closeModal(); };
+
+  ACTIONS.openMaterialModal = function (el) {
+    var id = el.getAttribute('data-id');
+    var m = id ? materialById(id) : null;
+    modalState = { id: id, tab: m ? 'existing' : 'paste', text: m ? (m.rawText || '') : '', pdfPages: null, scan: null };
+    var title = m ? 'Edit material' : 'New material';
+    openModal('<div class="modal-head"><h2>' + title + '</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="closeModal">✕</button></div>' +
+      '<div class="modal-body">' +
+      '<div class="field-row"><label class="field"><span>Material name *</span><input type="text" id="f-name" value="' + esc(m ? m.name : '') + '" placeholder="e.g. Soy sauce, brewed"></label>' +
+      '<label class="field"><span>Supplier</span><input type="text" id="f-supplier" value="' + esc(m ? (m.supplier || '') : '') + '" placeholder="e.g. Hana Foods"></label></div>' +
+      '<div class="field-row three"><label class="field"><span>Spec reference</span><input type="text" id="f-ref" value="' + esc(m ? (m.specRef || '') : '') + '" placeholder="e.g. HF-SS-2026"></label>' +
+      '<label class="field"><span>Spec date</span><input type="date" id="f-date" value="' + esc(m ? (m.specDate || '') : '') + '"></label>' +
+      '<label class="field"><span>Review cycle (days)</span><input type="number" id="f-review" min="1" value="' + esc(m ? (m.reviewDays || state.settings.reviewDays) : state.settings.reviewDays) + '"></label></div>' +
+      (m ? '' : '<div class="tabs" id="m-tabs" style="margin-top:6px">' +
+        '<button class="on" data-act="modalTab" data-v="paste">Paste spec text</button>' +
+        '<button data-act="modalTab" data-v="pdf">Upload PDF</button>' +
+        '<button data-act="modalTab" data-v="blank">No spec yet</button></div>' +
+        '<div id="m-tab-body"></div>') +
+      (m ? '<p class="field-hint">To re-read a new spec, use “Re-scan spec” on the material page.</p>' : '') +
+      '</div>' +
+      '<div class="modal-foot"><span class="small muted" id="m-hint">Nothing is uploaded — the text is analysed in this browser.</span><span class="spacer"></span>' +
+      '<button class="btn" data-act="closeModal">Cancel</button>' +
+      '<button class="btn btn-primary" data-act="saveMaterial">' + (m ? 'Save' : 'Create material') + '</button></div>');
+    if (!m) renderMaterialTab();
+  };
+
+  function renderMaterialTab() {
+    var body = $('#m-tab-body');
+    if (!body) return;
+    if (modalState.tab === 'paste') {
+      body.innerHTML = '<label class="field"><span>Paste the supplier spec (ingredients, allergen statement, any language)</span>' +
+        '<textarea id="f-spec" placeholder="INGREDIENTS: water, soybeans, wheat, salt.\nALLERGENS: Contains soy and wheat. May contain sesame.">' + esc(modalState.text || '') + '</textarea></label>' +
+        '<button class="btn" data-act="analyseSpec">Analyse spec</button>' +
+        '<div id="m-scan">' + (modalState.scan ? scanResultHtml(modalState.scan) : '') + '</div>';
+    } else if (modalState.tab === 'pdf') {
+      body.innerHTML = '<label class="field"><span>Supplier spec PDF (text-based; scanned images cannot be read yet)</span>' +
+        '<input type="file" id="f-pdf" accept="application/pdf" data-act="pdfSelected"></label>' +
+        '<div id="pdf-status" class="field-hint">' + (modalState.pdfPages ? 'Extracted ' + modalState.pdfPages.length + ' page(s) of text.' : 'The PDF is read on this device and never uploaded.') + '</div>' +
+        '<div id="m-scan">' + (modalState.scan ? scanResultHtml(modalState.scan) : '') + '</div>';
+    } else {
+      body.innerHTML = '<div class="banner">No spec yet. Allergens will start as <b>?</b> until you add a statement — that is the point: a missing spec is not “none”.</div>';
+    }
+  }
+
+  function scanResultHtml(scan) {
+    var ids = Object.keys(scan.hits);
+    return '<div class="card" style="margin-top:14px;box-shadow:none"><div class="card-head"><h3>Candidates found</h3><span class="spacer"></span>' +
+      '<span class="small muted">' + scan.stats.segments + ' sentences · ' + ids.length + ' allergen(s)</span></div><div class="card-body">' +
+      (ids.length ? ids.map(function (aid) {
+        var h = scan.hits[aid];
+        return '<label class="row" style="align-items:flex-start;gap:10px;margin-bottom:10px">' +
+          '<input type="checkbox" data-scan-accept="' + esc(aid) + '" checked style="width:auto;margin-top:4px">' +
+          '<span style="flex:1"><b>' + esc(A.displayName(aid, preset())) + '</b> ' + statusChip(h.status) +
+          '<div style="margin-top:5px">' + evidenceBlock(h.evidence.slice(0, 2)) + '</div></span></label>';
+      }).join('') : '<p class="muted small">No allergen keyword was found. Everything will start as <b>?</b>.</p>') +
+      (scan.freeFrom.length ? '<div class="banner" style="margin-top:6px"><span><b>Free-from claims in the text:</b> ' +
+        scan.freeFrom.map(function (f) {
+          return '<label class="row tight" style="display:inline-flex;margin-right:10px"><input type="checkbox" data-scan-none="' + esc(f.allergenId) + '"> ' + esc(A.displayName(f.allergenId, preset())) + '</label>';
+        }).join(' ') + '<div class="small" style="margin-top:4px">Tick to record as None — only do this if the claim is clear and current.</div></span></div>' : '') +
+      '<p class="field-hint">Unticked candidates, and every allergen not mentioned, will be saved as <b>?</b> for you to confirm later.</p>' +
+      '</div></div>';
+  }
+
+  ACTIONS.modalTab = function (el) {
+    modalState.tab = el.getAttribute('data-v');
+    $$('#m-tabs button').forEach(function (b) { b.classList.toggle('on', b === el); });
+    modalState.scan = null;
+    renderMaterialTab();
+  };
+
+  ACTIONS.analyseSpec = function () {
+    var text = ($('#f-spec') || {}).value || '';
+    modalState.text = text;
+    if (!text.trim()) { toast('Paste some spec text first', true); return; }
+    modalState.scan = X.extract(text);
+    $('#m-scan').innerHTML = scanResultHtml(modalState.scan);
+  };
+
+  ACTIONS.pdfSelected = function () {
+    var input = $('#f-pdf');
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    var status = $('#pdf-status');
+    status.textContent = 'Reading ' + file.name + ' …';
+    readPdf(file).then(function (pages) {
+      modalState.pdfPages = pages;
+      modalState.text = pages.map(function (p) { return p.text; }).join('\n\n');
+      modalState.scan = X.extract(pages);
+      status.textContent = 'Extracted ' + pages.length + ' page(s), ' + modalState.text.length + ' characters from ' + file.name + '.';
+      $('#m-scan').innerHTML = scanResultHtml(modalState.scan);
+    }).catch(function (err) {
+      status.textContent = 'Could not read this PDF (' + (err && err.message ? err.message : 'unknown error') + '). If it is a scan, paste the text instead.';
+    });
+  };
+
+  function readPdf(file) {
+    return new Promise(function (resolve, reject) {
+      loadPdfJs().then(function (pdfjs) {
+        var reader = new FileReader();
+        reader.onerror = function () { reject(new Error('File read failed')); };
+        reader.onload = function () {
+          pdfjs.getDocument({ data: new Uint8Array(reader.result) }).promise.then(function (doc) {
+            var pages = [];
+            var chain = Promise.resolve();
+            for (var i = 1; i <= doc.numPages; i++) {
+              (function (n) {
+                chain = chain.then(function () {
+                  return doc.getPage(n).then(function (page) {
+                    return page.getTextContent().then(function (content) {
+                      var text = content.items.map(function (it) { return it.str; }).join(' ');
+                      pages.push({ page: n, text: text.replace(/\s+/g, ' ').trim() });
+                    });
+                  });
+                });
+              })(i);
+            }
+            chain.then(function () { resolve(pages); }).catch(reject);
+          }).catch(reject);
+        };
+        reader.readAsArrayBuffer(file);
+      }).catch(reject);
+    });
+  }
+
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'assets/vendor/pdf.min.js';
+      s.onload = function () {
+        if (!window.pdfjsLib) { reject(new Error('PDF library did not load')); return; }
+        try {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/vendor/pdf.worker.min.js';
+        } catch (e) { /* worker optional */ }
+        resolve(window.pdfjsLib);
+      };
+      s.onerror = function () { reject(new Error('PDF library missing')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  ACTIONS.saveMaterial = function () {
+    var name = ($('#f-name') || {}).value || '';
+    if (!name.trim()) { toast('Give the material a name', true); return; }
+    var id = modalState.id;
+    var mat = id ? materialById(id) : null;
+    if (!mat) {
+      if (state.materials.length >= limits().materials) { showLimitModal('materials', limits().materials); return; }
+      mat = {
+        id: S.newId('mat'), allergenStates: {}, evidence: {}, rawText: '', createdAt: new Date().toISOString()
+      };
+      A.allIds.forEach(function (aid) { mat.allergenStates[aid] = { status: 'CHECK', confirmed: false, note: '' }; });
+    }
+    mat.name = name.trim();
+    mat.supplier = (($('#f-supplier') || {}).value || '').trim();
+    mat.specRef = (($('#f-ref') || {}).value || '').trim();
+    mat.specDate = ($('#f-date') || {}).value || '';
+    mat.reviewDays = Number((($('#f-review') || {}).value) || state.settings.reviewDays);
+    if (modalState.text) {
+      mat.rawText = modalState.text;
+      mat.source = modalState.pdfPages ? 'pdf' : 'text';
+    }
+    if (modalState.scan) {
+      var scan = modalState.scan;
+      var accepted = {}, noneAccepted = {};
+      $$('[data-scan-accept]').forEach(function (cb) { if (cb.checked) accepted[cb.getAttribute('data-scan-accept')] = true; });
+      $$('[data-scan-none]').forEach(function (cb) { if (cb.checked) noneAccepted[cb.getAttribute('data-scan-none')] = true; });
+      Object.keys(scan.hits).forEach(function (aid) {
+        if (!accepted[aid]) return;
+        mat.allergenStates[aid] = { status: scan.hits[aid].status, confirmed: true, note: 'from spec' };
+        mat.evidence[aid] = scan.hits[aid].evidence;
+      });
+      scan.freeFrom.forEach(function (f) {
+        if (noneAccepted[f.allergenId]) {
+          mat.allergenStates[f.allergenId] = { status: 'N', confirmed: true, note: 'free-from claim in spec' };
+          mat.evidence[f.allergenId] = [f.evidence];
+        }
+      });
+    }
+    mat.updatedAt = new Date().toISOString();
+    upsertMaterial(mat).then(function () {
+      closeModal();
+      toast(id ? 'Material saved' : 'Material created — confirm the allergens below', false);
+      if (!id) go('#/materials/' + mat.id); else render();
+    });
+  };
+
+  ACTIONS.matStatus = function (el) {
+    var m = materialById(el.getAttribute('data-material'));
+    var aid = el.getAttribute('data-id');
+    var v = el.getAttribute('data-v');
+    if (!m) return;
+    if (!m.allergenStates[aid]) m.allergenStates[aid] = {};
+    m.allergenStates[aid].status = v;
+    m.allergenStates[aid].confirmed = v !== 'CHECK';
+    m.updatedAt = new Date().toISOString();
+    upsertMaterial(m).then(function () {
+      render();
+      toast(A.displayName(aid, preset()) + ' → ' + (v === 'C' ? 'Contains' : v === 'M' ? 'May contain' : v === 'N' ? 'None' : 'Check'));
+    });
+  };
+
+  ACTIONS.confirmRestNone = function (el) {
+    var m = materialById(el.getAttribute('data-id'));
+    if (!m) return;
+    allergenIds().forEach(function (aid) {
+      if (M.materialStatus(m, aid) === 'CHECK') {
+        m.allergenStates[aid] = { status: 'N', confirmed: true, note: 'confirmed none' };
+      }
+    });
+    m.updatedAt = new Date().toISOString();
+    upsertMaterial(m).then(function () { render(); toast('Remaining allergens confirmed as None'); });
+  };
+
+  ACTIONS.resetCheck = function (el) {
+    var m = materialById(el.getAttribute('data-id'));
+    if (!m) return;
+    allergenIds().forEach(function (aid) {
+      if (!m.allergenStates[aid] || !m.allergenStates[aid].confirmed) {
+        m.allergenStates[aid] = { status: 'CHECK', confirmed: false };
+      }
+    });
+    upsertMaterial(m).then(function () { render(); toast('Unconfirmed allergens reset to ?'); });
+  };
+
+  ACTIONS.rescanMaterial = function (el) {
+    var m = materialById(el.getAttribute('data-id'));
+    if (!m) return;
+    var text = m.rawText || '';
+    if (!text.trim()) { toast('This material has no spec text saved. Edit it to paste one.', true); return; }
+    var scan = X.extract(text);
+    modalState = { id: null, text: text, scan: scan };
+    openModal('<div class="modal-head"><h2>Re-scan: ' + esc(m.name) + '</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="closeModal">✕</button></div>' +
+      '<div class="modal-body">' + scanResultHtml(scan) + '</div>' +
+      '<div class="modal-foot"><span class="small muted">Accepted candidates overwrite the status for that allergen only.</span><span class="spacer"></span>' +
+      '<button class="btn" data-act="closeModal">Cancel</button>' +
+      '<button class="btn btn-primary" data-act="applyRescan" data-id="' + esc(m.id) + '">Apply to material</button></div>');
+  };
+
+  ACTIONS.applyRescan = function (el) {
+    var m = materialById(el.getAttribute('data-id'));
+    var scan = modalState.scan;
+    if (!m || !scan) return;
+    var accepted = {}, noneAccepted = {};
+    $$('[data-scan-accept]').forEach(function (cb) { if (cb.checked) accepted[cb.getAttribute('data-scan-accept')] = true; });
+    $$('[data-scan-none]').forEach(function (cb) { if (cb.checked) noneAccepted[cb.getAttribute('data-scan-none')] = true; });
+    Object.keys(scan.hits).forEach(function (aid) {
+      if (!accepted[aid]) return;
+      m.allergenStates[aid] = { status: scan.hits[aid].status, confirmed: true, note: 'from spec' };
+      m.evidence[aid] = scan.hits[aid].evidence;
+    });
+    scan.freeFrom.forEach(function (f) {
+      if (noneAccepted[f.allergenId]) {
+        m.allergenStates[f.allergenId] = { status: 'N', confirmed: true, note: 'free-from claim in spec' };
+        m.evidence[f.allergenId] = [f.evidence];
+      }
+    });
+    m.updatedAt = new Date().toISOString();
+    upsertMaterial(m).then(function () { closeModal(); render(); toast('Spec re-scanned'); });
+  };
+
+  ACTIONS.deleteMaterial = function (el) {
+    var m = materialById(el.getAttribute('data-id'));
+    if (!m) return;
+    var used = state.products.filter(function (p) {
+      return (p.materials || []).some(function (i) { return i.materialId === m.id; });
+    });
+    if (used.length) { toast('Remove it from ' + used[0].name + ' first', true); return; }
+    if (!confirm('Delete "' + m.name + '" and its allergen record?')) return;
+    S.del('materials', m.id).then(function () {
+      state.materials = state.materials.filter(function (x) { return x.id !== m.id; });
+      go('#/materials'); render(); toast('Material deleted');
+    });
+  };
+
+  /* ---------------- products ---------------- */
+
+  function viewProducts() {
+    return '<div class="page-head"><div><h1>Products</h1><div class="sub">' + state.products.length + ' recipe(s) · matrices and label checks</div></div>' +
+      '<div class="spacer"></div><button class="btn" data-act="exportFindingsCsv">Export findings CSV</button>' +
+      '<button class="btn btn-primary" data-act="openProductModal">+ New product</button></div>' +
+      '<div class="card"><div class="card-body" style="padding:0">' +
+      (state.products.length ? '<div class="table-wrap" style="border:0;border-radius:0"><table class="data"><thead><tr><th>Product</th><th>SKU</th><th>Materials</th><th>Allergens (C / M)</th><th>Label check</th><th></th></tr></thead><tbody>' +
+        state.products.map(function (p) {
+          var v = productVerdict(p);
+          var ids = allergenIds();
+          var c = ids.filter(function (id) { return v.computed[id].status === 'C'; }).length;
+          var mm = ids.filter(function (id) { return v.computed[id].status === 'M'; }).length;
+          return '<tr><td><a href="#/products/' + esc(p.id) + '"><b>' + esc(p.name) + '</b></a></td>' +
+            '<td class="mono small">' + esc(p.sku || '—') + '</td>' +
+            '<td>' + (p.materials || []).length + '</td>' +
+            '<td><span class="chip st-c">' + c + '</span> <span class="chip st-m">' + mm + '</span></td>' +
+            '<td>' + verdictChip(v.audit) + '</td>' +
+            '<td><a class="btn btn-sm" href="#/products/' + esc(p.id) + '">Open</a></td></tr>';
+        }).join('') + '</tbody></table></div>'
+        : '<div class="empty"><h3>No products yet</h3><p>A product is a recipe: pick the materials, and the allergen matrix is calculated.</p><button class="btn btn-primary" data-act="openProductModal">Create a product</button></div>') +
+      '</div></div>';
+  }
+
+  ACTIONS.openProductModal = function () {
+    if (state.products.length >= limits().products) { showLimitModal('products', limits().products); return; }
+    openModal('<div class="modal-head"><h2>New product</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="closeModal">✕</button></div>' +
+      '<div class="modal-body"><label class="field"><span>Product name *</span><input type="text" id="p-name" placeholder="e.g. Teriyaki chicken bites"></label>' +
+      '<label class="field"><span>SKU / code</span><input type="text" id="p-sku" placeholder="e.g. TCB-250"></label>' +
+      '<p class="field-hint">After creating it, add the materials from its recipe to calculate the matrix.</p></div>' +
+      '<div class="modal-foot"><span class="spacer"></span><button class="btn" data-act="closeModal">Cancel</button>' +
+      '<button class="btn btn-primary" data-act="createProduct">Create</button></div>');
+  };
+
+  ACTIONS.createProduct = function () {
+    var name = ($('#p-name') || {}).value || '';
+    if (!name.trim()) { toast('Give the product a name', true); return; }
+    var p = {
+      id: S.newId('prd'), name: name.trim(), sku: (($('#p-sku') || {}).value || '').trim(),
+      materials: [], labelText: '', labelStates: {}, notes: '',
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    };
+    upsertProduct(p).then(function () {
+      closeModal(); go('#/products/' + p.id); render(); toast('Product created — add its materials');
+    });
+  };
+
+  function viewProduct(id) {
+    var p = productById(id);
+    if (!p) return '<div class="empty">Product not found. <a href="#/products">Back to products</a></div>';
+    var v = productVerdict(p);
+    var ids = allergenIds();
+    var map = materialsById();
+
+    var recipeRows = (p.materials || []).map(function (item, idx) {
+      var mat = map[item.materialId];
+      return '<tr data-row="' + idx + '">' +
+        '<td><select data-set="product.material" data-id="' + esc(p.id) + '">' +
+        state.materials.map(function (m) {
+          return '<option value="' + esc(m.id) + '"' + (m.id === item.materialId ? ' selected' : '') + '>' + esc(m.name) + '</option>';
+        }).join('') + '</select></td>' +
+        '<td style="width:110px"><input type="number" min="0" step="any" value="' + esc(item.qty) + '" data-set="product.qty" data-id="' + esc(p.id) + '"></td>' +
+        '<td style="width:90px"><select data-set="product.unit" data-id="' + esc(p.id) + '">' +
+        ['g', 'kg', 'ml', 'l', '%', 'ea'].map(function (u) { return '<option' + (u === item.unit ? ' selected' : '') + '>' + u + '</option>'; }).join('') +
+        '</select></td>' +
+        '<td class="small muted">' + (mat ? (ids.filter(function (aid) {
+          return M.materialStatus(mat, aid) === 'C';
+        }).map(function (aid) { return esc(A.displayName(aid, preset())); }).join(', ') || 'no allergens') : '—') + '</td>' +
+        '<td class="nowrap"><button class="btn btn-ghost btn-sm" data-act="removeRecipeRow" data-id="' + esc(p.id) + '" data-row="' + idx + '">✕</button></td>' +
+        '</tr>';
+    }).join('');
+
+    var matrixRowsHtml = ids.map(function (aid) {
+      var cell = v.computed[aid];
+      var drivers = cell.drivers.map(function (d) { return d.name + ' (' + (d.status === 'C' ? 'contains' : 'may contain') + ')'; }).join(', ');
+      var unresolved = cell.unresolved.map(function (d) { return d.name; }).join(', ');
+      var title = [drivers, unresolved ? 'unconfirmed: ' + unresolved : ''].filter(Boolean).join(' · ');
+      return '<tr><td class="row-head">' + esc(A.displayName(aid, preset())) + '</td>' +
+        '<td style="text-align:center"><span class="chip ' + (cell.status === 'C' ? 'st-c' : cell.status === 'M' ? 'st-m' : cell.status === 'N' ? 'st-n' : 'st-chk') + '" title="' + esc(title) + '">' +
+        (cell.status === 'C' ? 'C' : cell.status === 'M' ? 'M' : cell.status === 'N' ? 'N' : 'CHECK') + '</span></td>' +
+        '<td class="small">' + (drivers ? esc(drivers) : '<span class="muted">' + (unresolved ? 'unconfirmed: ' + esc(unresolved) : 'no material carries it') + '</span>') + '</td></tr>';
+    }).join('');
+
+    var labelRows = ids.filter(function (aid) {
+      return state.showAllLabelRows || v.computed[aid].status !== 'N' || (p.labelStates || {})[aid];
+    }).map(function (aid) {
+      var comp = v.computed[aid].status;
+      var lab = (p.labelStates || {})[aid] || null;
+      return '<tr><td>' + esc(A.displayName(aid, preset())) + '</td>' +
+        '<td style="text-align:center">' + statusChip(comp) + '</td>' +
+        '<td style="text-align:center"><div class="seg">' +
+        '<button data-act="labelState" data-id="' + esc(aid) + '" data-product="' + esc(p.id) + '" data-v="" class="' + (!lab ? 'on' : '') + '">—</button>' +
+        '<button data-act="labelState" data-id="' + esc(aid) + '" data-product="' + esc(p.id) + '" data-v="C" class="' + (lab === 'C' ? 'on' : '') + '">C</button>' +
+        '<button data-act="labelState" data-id="' + esc(aid) + '" data-product="' + esc(p.id) + '" data-v="M" class="' + (lab === 'M' ? 'on' : '') + '">M</button>' +
+        '</div></td></tr>';
+    }).join('');
+
+    var findingsHtml = v.audit.findings.length ? v.audit.findings.map(function (f) {
+      return '<div class="finding"><span class="sev ' + f.severity + '">' + esc(f.severity) + '</span><div>' +
+        '<h4>' + esc(f.allergen || f.kind.replace(/_/g, ' ').toLowerCase()) + '</h4>' +
+        '<p>' + esc(f.message) + '</p>' +
+        (f.drivers && f.drivers.length ? '<div class="drivers">from: ' + f.drivers.map(function (d) { return esc(d.name); }).join(', ') + '</div>' : '') +
+        '</div></div>';
+    }).join('') : '<div class="banner" style="background:var(--brand-soft);border-color:#cfe5da;color:var(--brand-dark)"><b>No findings.</b> Every calculated allergen is declared on the label and every spec is inside its review cycle.</div>';
+
+    var specRows = (p.materials || []).map(function (item) {
+      var m = map[item.materialId];
+      if (!m) return '';
+      var age = M.specAge(m, today(), state.settings.reviewDays);
+      return '<tr><td><a href="#/materials/' + esc(m.id) + '">' + esc(m.name) + '</a><div class="small muted">' + esc(m.supplier || '') + '</div></td>' +
+        '<td class="nowrap">' + esc(m.specDate || '—') + '</td>' +
+        '<td class="nowrap">' + ageBadge(m) + '</td>' +
+        '<td class="small muted">' + esc(age.nextReview || '—') + '</td></tr>';
+    }).join('');
+
+    return '' +
+      '<div class="page-head"><div><a href="#/products" class="small">← Products</a>' +
+      '<h1 style="margin-top:4px">' + esc(p.name) + '</h1>' +
+      '<div class="sub">' + esc(p.sku || 'no SKU') + ' · ' + (p.materials || []).length + ' materials · updated ' + esc((p.updatedAt || '').slice(0, 10)) + '</div></div>' +
+      '<div class="spacer"></div>' + verdictChip(v.audit) +
+      '<button class="btn" data-act="printAudit" data-id="' + esc(p.id) + '">Print audit</button>' +
+      '<button class="btn" data-act="exportProductXlsx" data-id="' + esc(p.id) + '">Export XLSX</button>' +
+      '<button class="btn btn-danger" data-act="deleteProduct" data-id="' + esc(p.id) + '">Delete</button></div>' +
+      '<div class="grid-2">' +
+      '<div class="stack">' +
+      '<div class="card"><div class="card-head"><h2>Recipe</h2><span class="spacer"></span>' +
+      '<button class="btn btn-sm" data-act="addRecipeRow" data-id="' + esc(p.id) + '">+ Add material</button></div>' +
+      '<div class="card-body" style="padding:0">' +
+      (p.materials && p.materials.length ? '<div class="table-wrap" style="border:0;border-radius:0"><table class="data"><thead><tr><th>Material</th><th>Qty</th><th>Unit</th><th>Allergens</th><th></th></tr></thead><tbody>' +
+        recipeRows + '</tbody></table></div>'
+        : '<div class="empty">No materials in this recipe yet.<div style="margin-top:10px"><button class="btn btn-sm btn-primary" data-act="addRecipeRow" data-id="' + esc(p.id) + '">Add the first material</button></div></div>') +
+      '</div></div>' +
+
+      '<div class="card"><div class="card-head"><h2>Calculated matrix</h2><span class="spacer"></span>' +
+      '<span class="small muted">' + esc((A.PRESETS[preset()] || {}).label || 'Custom list') + '</span></div>' +
+      '<div class="card-body" style="padding:0"><div class="table-wrap" style="border:0;border-radius:0"><table class="data"><thead><tr><th>Allergen</th><th style="text-align:center">Status</th><th>Because</th></tr></thead><tbody>' +
+      matrixRowsHtml + '</tbody></table></div>' +
+      '<div class="card-body" style="padding:12px 16px;border-top:1px solid var(--line)">' +
+      '<p class="field-hint" style="margin:0">Rule: any <b>Contains</b> wins, then <b>May contain</b>, then <b>CHECK</b>. A cell is only <b>None</b> when every material says None.</p>' +
+      '</div></div></div>' +
+
+      '<div class="card"><div class="card-head"><h2>Spec review</h2><span class="spacer"></span><span class="small muted">cycle ' + state.settings.reviewDays + ' days</span></div>' +
+      '<div class="card-body" style="padding:0"><div class="table-wrap" style="border:0;border-radius:0"><table class="data"><thead><tr><th>Material</th><th>Spec date</th><th>Age</th><th>Next review</th></tr></thead><tbody>' +
+      (specRows || '<tr><td colspan="4" class="muted small" style="padding:16px">Add materials to see spec ages.</td></tr>') + '</tbody></table></div></div></div>' +
+      '</div>' +
+
+      '<div class="stack">' +
+      '<div class="card"><div class="card-head"><h2>Label check</h2><span class="spacer"></span>' + verdictChip(v.audit) + '</div><div class="card-body">' +
+      '<label class="field"><span>Allergen statement on the current label</span>' +
+      '<textarea data-live="label.text" data-set="product.labelText" data-id="' + esc(p.id) + '" style="min-height:90px" placeholder="Allergens: wheat, milk, egg. May contain tree nuts.">' + esc(p.labelText || '') + '</textarea></label>' +
+      '<div class="row tight"><button class="btn btn-sm" data-act="readLabel" data-id="' + esc(p.id) + '">Read statement</button>' +
+      '<span class="small muted">or set each one by hand below</span></div>' +
+      '<div class="table-wrap" style="margin-top:12px"><table class="data" style="font-size:.85rem"><thead><tr><th>Allergen</th><th style="text-align:center">Record</th><th style="text-align:center">Label says</th></tr></thead><tbody>' +
+      (labelRows || '<tr><td colspan="3" class="muted small" style="padding:14px">Nothing to compare: no allergen in this recipe.</td></tr>') +
+      '</tbody></table></div>' +
+      '<button class="btn btn-sm btn-ghost" style="margin-top:8px" data-act="toggleLabelRows">' + (state.showAllLabelRows ? 'Hide empty rows' : 'Show all ' + ids.length + ' allergens') + '</button>' +
+      '</div></div>' +
+      '<div class="card"><div class="card-head"><h2>Findings</h2><span class="spacer"></span><span class="small muted">' + v.audit.findings.length + ' item(s)</span></div>' +
+      '<div class="card-body">' + findingsHtml + '</div>' +
+      '<div class="card-body" style="border-top:1px solid var(--line);padding-top:12px"><p class="field-hint" style="margin:0">Decision-support output. Verify against the current regulation and your own QA sign-off before printing a label.</p></div></div>' +
+      '</div></div>';
+  }
+
+  ACTIONS.addRecipeRow = function (el) {
+    var p = productById(el.getAttribute('data-id'));
+    if (!p) return;
+    if (!state.materials.length) { toast('Create a material first', true); return; }
+    p.materials = p.materials || [];
+    p.materials.push({ materialId: state.materials[0].id, qty: 100, unit: 'g' });
+    p.updatedAt = new Date().toISOString();
+    upsertProduct(p).then(render);
+  };
+
+  ACTIONS.removeRecipeRow = function (el) {
+    var p = productById(el.getAttribute('data-id'));
+    if (!p) return;
+    p.materials.splice(Number(el.getAttribute('data-row')), 1);
+    p.updatedAt = new Date().toISOString();
+    upsertProduct(p).then(render);
+  };
+
+  ACTIONS.labelState = function (el) {
+    var p = productById(el.getAttribute('data-product'));
+    var aid = el.getAttribute('data-id');
+    var v = el.getAttribute('data-v');
+    if (!p) return;
+    p.labelStates = p.labelStates || {};
+    if (!v) delete p.labelStates[aid]; else p.labelStates[aid] = v;
+    p.updatedAt = new Date().toISOString();
+    upsertProduct(p).then(render);
+  };
+
+  ACTIONS.toggleLabelRows = function () {
+    state.showAllLabelRows = !state.showAllLabelRows;
+    render();
+  };
+
+  ACTIONS.readLabel = function (el) {
+    var p = productById(el.getAttribute('data-id'));
+    if (!p) return;
+    var text = p.labelText || '';
+    if (!text.trim()) { toast('Paste the label statement first', true); return; }
+    var parsed = X.parseLabel(text);
+    p.labelStates = parsed.declared;
+    p.updatedAt = new Date().toISOString();
+    upsertProduct(p).then(function () {
+      render();
+      var n = Object.keys(parsed.declared).length;
+      toast(n ? 'Read ' + n + ' allergen(s) from the label' : 'No allergen found in that statement', !n);
+    });
+  };
+
+  ACTIONS.deleteProduct = function (el) {
+    var p = productById(el.getAttribute('data-id'));
+    if (!p) return;
+    if (!confirm('Delete "' + p.name + '"?')) return;
+    S.del('products', p.id).then(function () {
+      state.products = state.products.filter(function (x) { return x.id !== p.id; });
+      go('#/products'); render(); toast('Product deleted');
+    });
+  };
+
+  /* ---------------- matrix view ---------------- */
+
+  function viewMatrix() {
+    var ids = allergenIds();
+    var map = materialsById();
+    var rows = state.products.map(function (p) {
+      var v = productVerdict(p);
+      return '<tr><td class="row-head"><a href="#/products/' + esc(p.id) + '"><b>' + esc(p.name) + '</b></a>' +
+        '<div class="small muted">' + esc(p.sku || '') + ' · ' + verdictChip(v.audit) + '</div></td>' +
+        ids.map(function (aid) {
+          var cell = v.computed[aid];
+          var title = cell.drivers.map(function (d) { return d.name; }).join(', ') ||
+            (cell.unresolved.length ? 'unconfirmed: ' + cell.unresolved.map(function (u) { return u.name; }).join(', ') : 'none');
+          var glyph = cell.status === 'CHECK' ? '?' : cell.status;
+          return '<td><span class="chip ' + (cell.status === 'C' ? 'st-c' : cell.status === 'M' ? 'st-m' : cell.status === 'N' ? 'st-n' : 'st-chk') + '" title="' + esc(title) + '">' + glyph + '</span></td>';
+        }).join('') + '</tr>';
+    }).join('');
+
+    return '<div class="page-head"><div><h1>Allergen matrix</h1><div class="sub">' + esc((A.PRESETS[preset()] || {}).label || 'Custom list') + ' · ' + state.products.length + ' products</div></div>' +
+      '<div class="spacer"></div>' +
+      '<select data-set="settings.preset" style="max-width:220px">' +
+      Object.keys(A.PRESETS).map(function (k) {
+        return '<option value="' + k + '"' + (preset() === k ? ' selected' : '') + '>' + esc(A.PRESETS[k].label) + '</option>';
+      }).join('') + '</select>' +
+      '<button class="btn" data-act="exportMatrixCsv">CSV</button>' +
+      '<button class="btn" data-act="exportMatrixXlsx">XLSX</button>' +
+      '<button class="btn" data-act="printAllAudit">Print report</button></div>' +
+      '<div class="banner" style="margin-bottom:14px">C = contains (declared) · M = may contain / shared facility · ? = not confirmed yet · N = none, confirmed per material. ' +
+      'Hover a cell to see which material drives it.</div>' +
+      (state.products.length ? '<div class="card" style="overflow:hidden"><div class="table-wrap" style="border:0;border-radius:0"><table class="data matrix"><thead><tr>' +
+        '<th class="row-head">Product</th>' +
+        ids.map(function (aid) {
+          return '<th class="col-allergen" title="' + esc(A.displayName(aid, preset())) + '"><div class="colname">' + esc((A.get(aid) || {}).short || aid) + '</div></th>';
+        }).join('') +
+        '</tr></thead><tbody>' + rows + '</tbody></table></div></div>'
+        : '<div class="empty"><h3>No products to show</h3><button class="btn btn-primary" data-act="openProductModal">Create a product</button></div>');
+  }
+
+  /* ---------------- settings ---------------- */
+
+  function viewSettings() {
+    var plan = limits();
+    return '<div class="page-head"><div><h1>Settings</h1><div class="sub">Workspace, allergen list, backup</div></div></div>' +
+      '<div class="grid-2"><div class="stack">' +
+      '<div class="card"><div class="card-head"><h2>Workspace</h2></div><div class="card-body">' +
+      '<label class="field"><span>Workspace name</span><input type="text" value="' + esc(state.settings.workspace || '') + '" data-set="settings.workspace"></label>' +
+      '<div class="field-row"><label class="field"><span>Default allergen list</span><select data-set="settings.preset">' +
+      Object.keys(A.PRESETS).map(function (k) {
+        return '<option value="' + k + '"' + (preset() === k ? ' selected' : '') + '>' + esc(A.PRESETS[k].label) + '</option>';
+      }).join('') + '<option value="custom"' + (preset() === 'custom' ? ' selected' : '') + '>Custom…</option></select></label>' +
+      '<label class="field"><span>Spec review cycle (days)</span><input type="number" min="1" value="' + esc(state.settings.reviewDays) + '" data-set="settings.reviewDays"></label></div>' +
+      (preset() === 'custom' ? '<div style="margin-top:6px"><div class="eyebrow" style="margin-bottom:8px">Show these allergens</div>' +
+        A.ALLERGENS.map(function (a) {
+          var on = (state.settings.customIds || A.allIds).indexOf(a.id) !== -1;
+          return '<label class="row tight" style="margin-bottom:5px"><input type="checkbox" style="width:auto" data-set="settings.custom" data-id="' + esc(a.id) + '"' + (on ? ' checked' : '') + '> ' + esc(a.name) + '</label>';
+        }).join('') + '</div>' : '') +
+      '<p class="field-hint">The review cycle is the age at which a supplier spec is treated as stale. 90 days is the common QA default; check what your customer or certifier requires.</p>' +
+      '</div></div>' +
+      '<div class="card"><div class="card-head"><h2>Plan</h2></div><div class="card-body">' +
+      '<dl class="kv"><dt>Current plan</dt><dd><b>' + esc(plan.label) + '</b>' + (state.settings.plan === 'pro-trial' ? ' <span class="chip st-n">demo</span>' : '') + '</dd>' +
+      '<dt>Materials</dt><dd>' + state.materials.length + ' of ' + plan.materials + '</dd>' +
+      '<dt>Products</dt><dd>' + state.products.length + ' of ' + plan.products + '</dd>' +
+      '<dt>Billing</dt><dd class="small muted">Not enabled in this build. Pro $19/mo, Consultant $49/mo.</dd></dl>' +
+      '<button class="btn btn-sm" style="margin-top:12px" data-act="showPricing">See plans</button>' +
+      '</div></div>' +
+      '</div><div class="stack">' +
+      '<div class="card"><div class="card-head"><h2>Backup &amp; restore</h2></div><div class="card-body">' +
+      '<p class="small muted">Your workspace lives in this browser only. Export a JSON file before clearing the browser or moving to another computer.</p>' +
+      '<div class="row tight"><button class="btn" data-act="exportBackup">Export JSON</button>' +
+      '<button class="btn" data-act="importBackup">Import JSON</button>' +
+      '<button class="btn" data-act="loadSample">Load sample data</button>' +
+      '<button class="btn btn-danger" data-act="clearData">Delete all data</button></div>' +
+      '<p class="field-hint" style="margin-top:10px">Storage: ' + (S._isMemoryFallback() ? '<b>in-memory fallback</b> (private mode?) — data will be lost when the tab closes' : '<b>IndexedDB</b> on this device') + '.</p>' +
+      '</div></div>' +
+      '<div class="card"><div class="card-head"><h2>About this build</h2></div><div class="card-body small muted">' +
+      '<p>AllergenLedger is a document workbench: it extracts allergen statements from supplier specs, keeps the quote, and checks labels against the record. It does not decide regulatory compliance.</p>' +
+      '<p>No accounts, no analytics, no network calls. The PDF is parsed on this device.</p>' +
+      '<p><a href="methodology.html">Methodology</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>' +
+      '</div></div>' +
+      '</div></div>';
+  }
+
+  function showLimitModal(kind, limit) {
+    openModal('<div class="modal-head"><h2>Free plan limit reached</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="closeModal">✕</button></div>' +
+      '<div class="modal-body"><p>The Free plan keeps up to <b>' + limit + ' ' + esc(kind) + '</b>. Pro removes that limit (300 materials, 30 products) and adds XLSX export and label auditing.</p>' +
+      '<p class="small muted">Payments are not connected in this preview build.</p></div>' +
+      '<div class="modal-foot"><span class="spacer"></span><button class="btn" data-act="closeModal">Not now</button>' +
+      '<button class="btn btn-primary" data-act="showPricing">See plans</button></div>');
+  }
+
+  ACTIONS.showPricing = function () {
+    closeModal();
+    window.open('index.html#pricing', '_blank');
+  };
+
+  ACTIONS.setFilter = function (el) {
+    state.filter.mode = el.value;
+    var tbody = $('#materials-tbody');
+    if (tbody) tbody.innerHTML = materialRows();
+  };
+
+  /* ---------------- exports ---------------- */
+
+  ACTIONS.exportBackup = function () {
+    S.exportAll().then(function (payload) {
+      download('allergenledger-backup-' + today() + '.json', JSON.stringify(payload, null, 2), 'application/json');
+      toast('Backup exported');
+    });
+  };
+
+  ACTIONS.importBackup = function () {
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.onchange = function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var payload = JSON.parse(reader.result);
+          S.importAll(payload).then(function (res) {
+            return loadAll().then(function () {
+              render();
+              toast('Imported ' + res.materials + ' materials, ' + res.products + ' products');
+            });
+          }).catch(function (err) { toast(err.message, true); });
+        } catch (e) { toast('That file is not valid JSON', true); }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
+
+  ACTIONS.loadSample = function () {
+    var sample = AL.SAMPLE;
+    var chain = S.clearAll().then(function () {
+      return S.putAll('materials', JSON.parse(JSON.stringify(sample.materials)));
+    }).then(function () {
+      return S.putAll('products', JSON.parse(JSON.stringify(sample.products)));
+    }).then(function () {
+      return S.saveSettings(JSON.parse(JSON.stringify(sample.settings)));
+    }).then(function () {
+      return loadAll().then(function () {
+        go('#/dashboard'); render(); toast('Sample workspace loaded');
+      });
+    });
+    return chain;
+  };
+
+  ACTIONS.clearData = function () {
+    if (!confirm('Delete every material, product and setting stored in this browser? Export a backup first if you need it.')) return;
+    S.clearAll().then(function () {
+      state.materials = []; state.products = [];
+      state.settings = { workspace: 'My workspace', plan: 'free', preset: 'eu', reviewDays: 90, customIds: null };
+      return saveSettings().then(function () { go('#/materials'); render(); toast('All data deleted'); });
+    });
+  };
+
+  ACTIONS.exportMaterialsCsv = function () {
+    var csv = M.materialCsv({
+      materials: state.materials, allergenIds: allergenIds(), today: today(),
+      reviewDays: state.settings.reviewDays, preset: preset()
+    });
+    download('allergen-materials-' + today() + '.csv', '\ufeff' + csv, 'text/csv;charset=utf-8');
+    toast('Materials CSV exported');
+  };
+
+  ACTIONS.exportMatrixCsv = function () {
+    var csv = M.matrixCsv({
+      products: state.products, allergenIds: allergenIds(), materialsById: materialsById(),
+      today: today(), reviewDays: state.settings.reviewDays, preset: preset()
+    });
+    download('allergen-matrix-' + today() + '.csv', '\ufeff' + csv, 'text/csv;charset=utf-8');
+    toast('Matrix CSV exported');
+  };
+
+  ACTIONS.exportFindingsCsv = function () {
+    var reports = state.products.map(function (p) {
+      var v = productVerdict(p);
+      return { product: p, audit: v.audit };
+    });
+    download('allergen-findings-' + today() + '.csv', '\ufeff' + M.findingsCsv({ reports: reports }), 'text/csv;charset=utf-8');
+    toast('Findings CSV exported');
+  };
+
+  function workbookSheets(products) {
+    var ids = allergenIds();
+    var map = materialsById();
+    var matrixRows = [['Product', 'SKU'].concat(ids.map(function (id) { return A.displayName(id, preset()); })).concat(['Spec status'])];
+    products.forEach(function (p) {
+      var computed = M.rollup(p, map, ids);
+      var ages = (p.materials || []).map(function (i) { return M.specAge(map[i.materialId], today(), state.settings.reviewDays); });
+      var stale = ages.filter(function (a) { return a.stale; }).length;
+      var missing = ages.filter(function (a) { return a.missing; }).length;
+      matrixRows.push([p.name, p.sku || ''].concat(ids.map(function (id) { return computed[id].status; }))
+        .concat([stale ? stale + ' stale' : (missing ? missing + ' no date' : 'OK')]));
+    });
+    matrixRows.push([]);
+    matrixRows.push(['Legend', 'C = contains', 'M = may contain / shared facility', 'N = none (confirmed)', 'CHECK = unconfirmed']);
+    matrixRows.push(['Generated', today(), 'AllergenLedger', 'Decision-support tool, not legal advice']);
+
+    var findingRows = [['Product', 'Severity', 'Finding', 'Allergen', 'Detail']];
+    products.forEach(function (p) {
+      var v = productVerdict(p);
+      if (!v.audit.findings.length) findingRows.push([p.name, 'ok', 'CLEAR', '', 'No findings']);
+      v.audit.findings.forEach(function (f) {
+        findingRows.push([p.name, f.severity, f.kind, f.allergen || '', f.message]);
+      });
+    });
+
+    var materialRows = [['Material', 'Supplier', 'Spec ref', 'Spec date', 'Days old', 'Next review', 'Allergen', 'Status', 'Evidence']];
+    state.materials.forEach(function (m) {
+      var age = M.specAge(m, today(), state.settings.reviewDays);
+      var any = false;
+      ids.forEach(function (aid) {
+        var st = M.materialStatus(m, aid);
+        if (st === 'N') return;
+        any = true;
+        var ev = ((m.evidence || {})[aid] || [])[0];
+        materialRows.push([m.name, m.supplier || '', m.specRef || '', m.specDate || '', age.days == null ? '' : age.days,
+          age.nextReview || '', A.displayName(aid, preset()), st, ev ? ev.text : '']);
+      });
+      if (!any) {
+        materialRows.push([m.name, m.supplier || '', m.specRef || '', m.specDate || '', age.days == null ? '' : age.days, age.nextReview || '', '', 'N', '']);
+      }
+    });
+
+    return [
+      { name: 'Matrix', rows: matrixRows, widths: [34, 14].concat(ids.map(function () { return 13; })).concat([16]) },
+      { name: 'Findings', rows: findingRows, widths: [34, 11, 20, 18, 90] },
+      { name: 'Materials', rows: materialRows, widths: [30, 22, 16, 12, 10, 12, 22, 10, 80] }
+    ];
+  }
+
+  function exportXlsx(products, filename) {
+    var bytes = XLSX.build(workbookSheets(products));
+    download(filename, new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    toast('XLSX exported');
+  }
+
+  ACTIONS.exportMatrixXlsx = function () { exportXlsx(state.products, 'allergen-matrix-' + today() + '.xlsx'); };
+  ACTIONS.exportProductXlsx = function (el) {
+    var p = productById(el.getAttribute('data-id'));
+    if (p) exportXlsx([p], 'allergen-' + (p.sku || p.id) + '-' + today() + '.xlsx');
+  };
+
+  /* ---------------- print report ---------------- */
+
+  function reportHtml(products, title) {
+    var ids = allergenIds();
+    var map = materialsById();
+    var parts = [];
+    parts.push('<div class="rep-head"><div><h1>' + esc(title || 'Allergen audit report') + '</h1>' +
+      '<div>' + esc(state.settings.workspace || '') + ' · generated ' + today() + ' · ' + esc((A.PRESETS[preset()] || {}).label || 'Custom list') + '</div></div>' +
+      '<div style="text-align:right">AllergenLedger<br><span style="font-size:9px">Decision-support tool, not legal advice</span></div></div>');
+
+    products.forEach(function (p) {
+      var v = productVerdict(p);
+      parts.push('<h2>' + esc(p.name) + (p.sku ? ' (' + esc(p.sku) + ')' : '') + '</h2>');
+      parts.push('<div style="font-size:10px;margin-bottom:4px">Verdict: <b>' + esc(v.audit.verdict.toUpperCase()) + '</b> · ' +
+        'critical ' + v.audit.counts.critical + ' · high ' + v.audit.counts.high + ' · review ' + v.audit.counts.medium + ' · notes ' + v.audit.counts.low + '</div>');
+      parts.push('<table><thead><tr><th>Allergen</th>' + ids.map(function (id) { return '<th>' + esc(A.displayName(id, preset())) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        '<tr><td style="text-align:left">Record (calculated)</td>' + ids.map(function (id) { return '<td>' + v.computed[id].status + '</td>'; }).join('') + '</tr>' +
+        '<tr><td style="text-align:left">Label declares</td>' + ids.map(function (id) { return '<td>' + ((p.labelStates || {})[id] || '—') + '</td>'; }).join('') + '</tr>' +
+        '<tr><td style="text-align:left">Result</td>' + ids.map(function (id) {
+          var f = v.audit.findings.filter(function (x) { return x.allergenId === id && x.severity !== 'low'; });
+          return '<td>' + (f.length ? '✗' : '✓') + '</td>';
+        }).join('') + '</tr></tbody></table>');
+
+      parts.push('<h2>Findings</h2>');
+      if (!v.audit.findings.length) parts.push('<div class="rep-finding">No findings.</div>');
+      v.audit.findings.forEach(function (f) {
+        parts.push('<div class="rep-finding"><b>' + esc(f.severity.toUpperCase()) + '</b> — ' + esc(f.message) + '</div>');
+      });
+
+      parts.push('<h2>Materials &amp; specs</h2>');
+      parts.push('<table><thead><tr><th>Material</th><th>Supplier</th><th>Spec date</th><th>Age (days)</th><th>Next review</th><th>Allergens (C/M)</th></tr></thead><tbody>' +
+        (p.materials || []).map(function (item) {
+          var m = map[item.materialId];
+          if (!m) return '';
+          var age = M.specAge(m, today(), state.settings.reviewDays);
+          var list = ids.map(function (id) {
+            var st = M.materialStatus(m, id);
+            return st === 'C' || st === 'M' ? A.displayName(id, preset()) + ' (' + st + ')' : '';
+          }).filter(Boolean).join(', ');
+          return '<tr><td style="text-align:left">' + esc(m.name) + '</td><td style="text-align:left">' + esc(m.supplier || '') + '</td>' +
+            '<td>' + esc(m.specDate || '—') + '</td><td>' + (age.days == null ? '—' : age.days) + '</td><td>' + esc(age.nextReview || '—') + '</td>' +
+            '<td style="text-align:left">' + esc(list || 'none') + '</td></tr>';
+        }).join('') + '</tbody></table>');
+    });
+
+    parts.push('<div class="rep-note">C = contains · M = may contain / shared facility · N = none (confirmed per material) · CHECK = not confirmed. ' +
+      'Allergen statements and spec dates are taken from the documents the user entered; this report is a decision-support record, not a legal or regulatory opinion. ' +
+      'Printed by the user for internal QA and audit purposes.</div>');
+    return parts.join('');
+  }
+
+  ACTIONS.printAudit = function (el) {
+    var p = productById(el.getAttribute('data-id'));
+    if (!p) return;
+    $('#print-area').innerHTML = reportHtml([p], 'Allergen audit — ' + p.name);
+    window.print();
+  };
+
+  ACTIONS.printAllAudit = function () {
+    if (!state.products.length) { toast('No products to print', true); return; }
+    $('#print-area').innerHTML = reportHtml(state.products, 'Allergen matrix & audit report');
+    window.print();
+  };
+
+  /* ---------------- boot ---------------- */
+
+  function loadAll() {
+    return Promise.all([S.all('materials'), S.all('products'), S.getSettings()]).then(function (r) {
+      state.materials = r[0] || [];
+      state.products = r[1] || [];
+      state.settings = r[2] || null;
+    });
+  }
+
+  function boot() {
+    var initialHash = location.hash;
+    loadAll().then(function () {
+      if (!state.settings) {
+        state.settings = { workspace: 'My workspace', plan: 'free', preset: 'eu', reviewDays: 90, customIds: null };
+        saveSettings();
+      }
+      if (!state.settings.preset) state.settings.preset = 'eu';
+      if (!state.settings.reviewDays) state.settings.reviewDays = 90;
+      var params = new URLSearchParams(location.search);
+      if (params.get('sample') === '1' && !state.materials.length) {
+        return ACTIONS.loadSample().then(function () {
+          if (initialHash && initialHash !== '#/' && initialHash !== '#/dashboard') location.hash = initialHash;
+        });
+      }
+      return null;
+    }).then(function () {
+      window.addEventListener('hashchange', route);
+      route();
+    }).catch(function (err) {
+      $('#view').innerHTML = '<div class="banner warn">Could not open the local database: ' + esc(err.message) + '</div>';
+    });
+  }
+
+  window.ALApp = { state: state, render: render, boot: boot, workbookSheets: workbookSheets };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

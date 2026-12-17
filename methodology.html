@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methodology — AllergenLedger</title>
+<meta name="description" content="How AllergenLedger detects allergen statements, rolls up the matrix, audits labels and decides when a spec is stale — including what it cannot do.">
+<link rel="stylesheet" href="assets/css/site.css">
+<style>
+  .doc h2 { font-size: 1.3rem; margin-top: 38px; }
+  .doc h3 { margin-top: 22px; }
+  .doc code { background: #f1f5f3; padding: 1px 5px; border-radius: 5px; font-family: var(--mono); font-size: .86em; }
+  .doc ul, .doc ol { color: var(--ink-2); font-size: .95rem; }
+  .doc li { margin-bottom: 6px; }
+  .rule { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: #fff; margin: 14px 0; font-size: .92rem; }
+  .rule b { color: var(--brand-dark); }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html"><span class="brand-mark">AL</span> AllergenLedger</a>
+    <div class="nav-links">
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#features">Features</a>
+      <a href="index.html#pricing">Pricing</a>
+      <a href="guides/index.html">Guides</a>
+    </div>
+    <div class="nav-cta"><a class="btn btn-sm" href="app.html?sample=1">Open the demo</a></div>
+  </div>
+</nav>
+
+<main class="wrap narrow doc" style="padding:56px 22px 80px">
+  <div class="eyebrow">Methodology</div>
+  <h1 style="font-size:2rem">How the record is built</h1>
+  <p class="muted">This page describes exactly what the app does with a spec, a recipe and a label, so a QA reviewer can decide whether to trust it. Last updated 17 December 2026.</p>
+
+  <h2>1. The allergen lists</h2>
+  <p>The catalog contains the 14 allergen groups of EU Regulation 1169/2011 Annex II and the 9 major food allergens of the United States (FALCPA plus sesame, added by the FASTER Act and effective 2023). The US list is shown with US naming — for example the EU group “cereals containing gluten” is displayed as “Wheat” in the US view, while the underlying record keeps one status per group.</p>
+  <p>Presets switch which columns are shown. They do not change any record: the record stores a status for every allergen group in the catalog, and a preset only decides what you see and export.</p>
+
+  <h2>2. Extraction</h2>
+  <p>Extraction is deterministic and rule-based — no language model is involved, and nothing is sent anywhere.</p>
+  <ol>
+    <li><b>Normalise</b> the text: non-breaking spaces, soft hyphens, ligatures (ﬁ/ﬂ) and curly dashes are flattened; every PDF page is kept separately so a quote can be cited as <span class="mono">p.2</span>.</li>
+    <li><b>Split into sentence-like segments</b> on line breaks, bullets, <code>.</code>, <code>;</code>, <code>!</code>, <code>?</code> and Korean sentence endings. Segment boundaries matter: “Contains milk.” and “May contain sesame.” are different statements.</li>
+    <li><b>Match terms</b> from a per-allergen dictionary: English, Korean, and common supplier-language terms (Spanish, French, German, Chinese, Japanese). Latin-script terms match on word boundaries; CJK terms match as substrings.</li>
+    <li><b>Apply exclusions</b> so that “coconut milk”, “cocoa butter”, “peanut butter”, “cream of tartar”, “eggplant”, “nutmeg”, “crayfish”, “gluten-free” and similar phrases do not create false positives for milk, tree nuts, eggs, fish or gluten.</li>
+    <li><b>Classify the context</b> of each hit:
+      <ul>
+        <li><b>Contains</b> — default for a hit with no qualifying phrase.</li>
+        <li><b>May contain</b> — when a phrase such as “may contain”, “traces of”, “produced in a facility that also handles”, “shared equipment”, “not suitable for”, “혼입 가능”, “함유될 수 있음”, “동일 설비” precedes the hit within the same segment and no “Contains:” header intervenes.</li>
+        <li><b>Free-from claim</b> — when a negation such as “free from”, “does not contain”, “gluten-free”, “불검출”, “무첨가” qualifies the hit. These are recorded separately and never applied automatically.</li>
+      </ul>
+    </li>
+    <li><b>Keep the evidence</b>: the segment text (with the matched term marked), the page, the matched term and the classification are stored per allergen.</li>
+  </ol>
+  <div class="rule"><b>Nothing is confirmed automatically.</b> The output of extraction is a set of candidates. A material's status changes only when a person clicks <code>C</code>, <code>M</code>, <code>N</code> or <code>?</code>.</div>
+
+  <h2>3. The four states</h2>
+  <table class="preview-table" style="background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden">
+    <thead><tr><th style="text-align:left">State</th><th style="text-align:left">Meaning</th></tr></thead>
+    <tbody>
+      <tr><td style="text-align:left"><span class="chip c-c">C</span> Contains</td><td style="text-align:left">The material contains the allergen. It must be declared.</td></tr>
+      <tr><td style="text-align:left"><span class="chip c-m">M</span> May contain</td><td style="text-align:left">Cross-contact risk: shared line, shared facility, traces. Advisory territory — decide per your market's rules.</td></tr>
+      <tr><td style="text-align:left"><span class="chip c-n">N</span> None</td><td style="text-align:left">A person confirmed the material does not carry the allergen, with a note if wanted.</td></tr>
+      <tr><td style="text-align:left"><span class="chip c-q">?</span> Check</td><td style="text-align:left">Nobody has confirmed it. This is the default for every allergen a spec never mentions — <b>a blank is not “free from”</b>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. The product roll-up</h2>
+  <p>For every allergen, the product looks at all materials in its recipe and applies one rule:</p>
+  <div class="rule">
+    <b>Contains</b> if any material is C → otherwise <b>May contain</b> if any material is M → otherwise <b>Check</b> if any material is unknown → otherwise <b>None</b>.
+  </div>
+  <p>Each cell keeps the materials that drove it, so “why is milk a C?” is answered with the material names. Quantities are recorded but do not dilute a status: a 0.1% ingredient still carries its allergen.</p>
+
+  <h2>5. The label audit</h2>
+  <p>You can paste the allergen statement from the printed label, and the same extractor reads it into declared C/M values; or you can set each allergen by hand. The audit compares the label with the calculated matrix and produces findings in this severity order:</p>
+  <table class="preview-table" style="background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden">
+    <thead><tr><th style="text-align:left">Finding</th><th style="text-align:left">When</th><th style="text-align:left">Severity</th></tr></thead>
+    <tbody>
+      <tr><td style="text-align:left">Missing declaration</td><td style="text-align:left">Record says Contains, label does not declare it</td><td style="text-align:left">Critical</td></tr>
+      <tr><td style="text-align:left">Understated</td><td style="text-align:left">Record says Contains, label says “may contain”</td><td style="text-align:left">High</td></tr>
+      <tr><td style="text-align:left">Missing advisory</td><td style="text-align:left">Record says May contain, label has no advisory</td><td style="text-align:left">High</td></tr>
+      <tr><td style="text-align:left">Unresolved material</td><td style="text-align:left">An allergen cell is still <code>?</code> inside the recipe</td><td style="text-align:left">Medium</td></tr>
+      <tr><td style="text-align:left">Stale spec</td><td style="text-align:left">A material's spec is older than the review cycle (90 days by default)</td><td style="text-align:left">Medium</td></tr>
+      <tr><td style="text-align:left">Over-declared</td><td style="text-align:left">Label declares an allergen that no material carries</td><td style="text-align:left">Low — a stale label or an unnecessary warning</td></tr>
+    </tbody>
+  </table>
+  <p>“Over-declared” is deliberately low severity: over-declaring is usually safe for the consumer but signals that the record and the label drifted apart, and some retailers ask you to justify it.</p>
+
+  <h2>6. The spec review clock</h2>
+  <p>Age is calculated in whole days from the spec date to today's date, in the user's local calendar. A material is stale when its age exceeds its review cycle (default 90 days, configurable per workspace and per material). The next review date is <span class="mono">spec date + cycle</span>. A material with no spec date cannot be counted and is reported as “no spec date” rather than silently passing.</p>
+
+  <h2 id="limits">7. What this build does not do</h2>
+  <ul>
+    <li><b>No OCR.</b> A scanned PDF has no text layer; paste the text or ask the supplier for a text-based spec.</li>
+    <li><b>No nutrition panel calculation.</b> Only allergens and label allergen statements.</li>
+    <li><b>No regulatory verdict.</b> Advisory (“may contain”) labelling rules differ between the EU, the UK, the US, Canada and Australia. The tool records the risk; your QA decides how to declare it.</li>
+    <li><b>No multi-site or user roles.</b> One workspace per browser profile; the Consultant plan's multi-workspace mode is not in this build.</li>
+    <li><b>No change history diff yet.</b> Re-scanning a spec updates statuses and evidence; a full previous-versus-new diff view is on the roadmap.</li>
+  </ul>
+
+  <h2>8. How the logic is tested</h2>
+  <p>The extraction, roll-up, label audit, spec-age and export logic are covered by an automated test suite that runs the same JavaScript the app runs, in a real browser. The suite includes supplier wording in several languages, false-positive traps (coconut milk, cocoa butter, eggplant, nutmeg), negation, may-contain adjacency, roll-up precedence, label findings by severity and date arithmetic across month ends. A failing case fails the build.</p>
+
+  <p class="small muted" style="margin-top:34px">This document describes the implementation, not a legal interpretation of allergen labelling law.</p>
+  <p><a href="index.html">← Back to AllergenLedger</a></p>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-bottom" style="margin-top:0;border-top:0">
+      <span>© 2026 AllergenLedger (preview build)</span>
+      <span class="spacer"></span>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="guides/index.html">Guides</a>
+      <a href="app.html?sample=1">Demo</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

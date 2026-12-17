@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AllergenLedger — test suite</title>
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  body { background: #fff; }
+  .suite { max-width: 1000px; margin: 0 auto; padding: 28px 20px 80px; }
+  .summary { display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-radius: 12px; border: 1px solid var(--line); margin: 18px 0 22px; }
+  .summary.pass { background: var(--brand-soft); border-color: #cfe5da; }
+  .summary.fail { background: var(--red-soft); border-color: #f0cfcc; }
+  .summary b { font-size: 1.5rem; }
+  ol.tests { padding-left: 22px; font-size: .9rem; }
+  ol.tests li { margin-bottom: 4px; }
+  ol.tests li.ok { color: var(--ink-2); }
+  ol.tests li.no { color: var(--red); font-weight: 600; }
+  .group { margin-top: 22px; font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="suite">
+  <div class="eyebrow">AllergenLedger</div>
+  <h1>Automated test suite</h1>
+  <p class="muted small">Runs the same JavaScript modules the app uses — extraction, roll-up, label audit, spec-age, CSV, XLSX and the storage layer — inside this browser. No network, no mocks of the logic under test.</p>
+  <div id="summary" class="summary">Running…</div>
+  <div id="results"></div>
+</div>
+<script src="assets/js/allergens.js"></script>
+<script src="assets/js/extract.js"></script>
+<script src="assets/js/matrix.js"></script>
+<script src="assets/js/xlsx.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/sample-data.js"></script>
+<script src="tests.js"></script>
+</body>
+</html>

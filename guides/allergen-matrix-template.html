@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allergen Matrix Template: How to Build One That Stays Current — AllergenLedger Guides</title>
+<meta name="description" content="How to structure an allergen matrix that stays accurate: ingredient-level rows, four status values (Contains, May contain, Not present, Unknown), evidence beside every claim, and a review routine.">
+<link rel="canonical" href="https://haha4749-pixel.github.io/allergen-ledger/guides/allergen-matrix-template.html">
+<meta property="og:title" content="Allergen Matrix Template: How to Build One That Stays Current">
+<meta property="og:description" content="A simple structure for an allergen matrix that makes updates hard to skip: fixed status values, a source for every claim, and a review routine tied to events.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://haha4749-pixel.github.io/allergen-ledger/guides/allergen-matrix-template.html">
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/guides.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d6b4f'/%3E%3Ctext x='16' y='21' font-family='Arial' font-size='13' font-weight='bold' fill='white' text-anchor='middle'%3EAL%3C/text%3E%3C/svg%3E">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"Allergen Matrix Template: How to Build One That Stays Current","description":"How to structure an allergen matrix that stays accurate: ingredient-level rows, four status values, evidence beside every claim, and a review routine.","datePublished":"2026-12-17","dateModified":"2026-12-17","author":{"@type":"Organization","name":"AllergenLedger"},"publisher":{"@type":"Organization","name":"AllergenLedger"},"mainEntityOfPage":"https://haha4749-pixel.github.io/allergen-ledger/guides/allergen-matrix-template.html"}
+</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">AL</span> AllergenLedger</a>
+    <div class="nav-links">
+      <a href="../index.html#how">How it works</a>
+      <a href="../index.html#features">Features</a>
+      <a href="../index.html#pricing">Pricing</a>
+      <a href="index.html">Guides</a>
+    </div>
+    <div class="nav-cta"><a class="btn btn-sm" href="../app.html?sample=1">Open the demo</a></div>
+  </div>
+</nav>
+
+<main class="wrap doc-wrap doc">
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../index.html">AllergenLedger</a><span class="sep">/</span><a href="index.html">Guides</a><span class="sep">/</span><span>Allergen matrix template</span></nav>
+
+  <div class="guide-head">
+    <div class="eyebrow">Guide 01 · Matrix structure</div>
+    <h1>Allergen Matrix Template: How to Build One That Stays Current</h1>
+    <p class="guide-lead">Most allergen matrices do not fail because the template is wrong. They fail because nobody updates them when a supplier changes a spec, swaps a processing aid, or moves production to a shared line. The matrix still looks tidy. It just no longer matches what you buy.</p>
+    <div class="guide-meta"><span>Updated 17 December 2026</span><span>7 min read</span><span>Record-keeping guidance, not legal advice</span></div>
+  </div>
+
+  <div class="callout"><b>Decision support, not legal advice.</b> This guide covers how to keep records. It does not decide whether a product is compliant in your market or what your label must say. Confirm the current rules that apply to your product with your QA function or regulatory adviser.</div>
+
+  <div class="toc">
+    <div class="eyebrow">In this guide</div>
+    <ol>
+      <li><a href="#ingredients">Start with ingredients, not finished products</a></li>
+      <li><a href="#four-states">Use four status values — and never leave a blank</a></li>
+      <li><a href="#evidence">Keep the evidence next to the claim</a></li>
+      <li><a href="#dates">Date every declaration and review on triggers</a></li>
+      <li><a href="#rollup">Roll up to products carefully</a></li>
+      <li><a href="#columns">The columns a working template needs</a></li>
+      <li><a href="#this-week">What to do this week</a></li>
+    </ol>
+  </div>
+
+  <h2 id="ingredients">Start with ingredients, not finished products</h2>
+  <p>A product-level matrix is what you show people, but it is a bad place to maintain data. When one ingredient appears in twelve products, editing twelve rows invites twelve slightly different answers.</p>
+  <p>Keep the master record at ingredient level: one row per ingredient per supplier. Record the supplier, the specification reference, the specification issue date, and the allergen status for each allergen you track. Then roll ingredients up into products through your recipes. Change the ingredient once and every product that uses it inherits the change.</p>
+  <p>This is also why the same ingredient from two suppliers deserves two rows. Their declaration dates, cross-contact statements and change-notice behaviour are different facts, and blurring them hides exactly the difference an audit will ask about.</p>
+
+  <h2 id="four-states">Use four status values — and never leave a blank</h2>
+  <p>For each allergen, use exactly one of four values:</p>
+  <ul>
+    <li><b>Contains</b> — the allergen is intentionally present in the ingredient (or in a processing aid that remains in the finished product).</li>
+    <li><b>May contain</b> — cross-contact is possible, for example through shared equipment or a shared facility, according to the supplier's declaration.</li>
+    <li><b>Not present</b> — the supplier has declared it absent, and you have that declaration on file; or a named person has confirmed the material does not carry it.</li>
+    <li><b>Unknown</b> — you do not have a current declaration.</li>
+  </ul>
+  <p>The most important rule is the last one. A blank cell gets read as "not present" by the next person, even when it really means "nobody checked." Unknown is an honest answer that creates a task. A blank creates false confidence.</p>
+  <p>Keep the words fixed across the whole workbook. The moment one sheet says "yes," another says "trace" and a third says "1," sorting, filtering and roll-up formulas stop meaning what you think they mean.</p>
+
+  <h2 id="evidence">Keep the evidence next to the claim</h2>
+  <p>For every Contains, May contain and Not present, store where it came from: the document name or reference, its issue date, and ideally the sentence or section that supports it. When a customer, auditor or co-packer asks "how do you know?", you should be able to answer in minutes, not by searching old email threads.</p>
+  <p>This also protects you from a common trap: a supplier declaration that says "allergen free" in a marketing line but lists shared-line allergens three pages later. If you record the supporting sentence, contradictions surface while you are reading, not during a label check.</p>
+  <p>Where the record needs detail — which cereal, which fish species, which tree nut, the sulphite level — write it down while you have the spec open. A yes/no answer throws away information you already paid a supplier to give you.</p>
+
+  <h2 id="dates">Date every declaration and review on triggers</h2>
+  <p>Allergen information decays. Build review around three triggers:</p>
+  <ol>
+    <li><b>Supplier change notices.</b> Ask suppliers, in writing, to notify you before changing formulation, sourcing or production site in a way that affects allergen status — and log the notice against the ingredient when it arrives.</li>
+    <li><b>Renewals.</b> When a contract or specification is reissued, re-check the allergen fields instead of filing it unread. Keep the old version so you can show what a label printed last year was based on.</li>
+    <li><b>A fixed sweep.</b> Once a quarter, sort ingredients by declaration age and re-confirm the oldest ones first. A simple "days since declaration" column makes this a ten-minute job.</li>
+  </ol>
+  <p>Record who reviewed each ingredient and when, and what the outcome was. The next person to own the matrix — possibly future you — will thank you.</p>
+
+  <h2 id="rollup">Roll up to products carefully</h2>
+  <p>When you combine ingredients into a product, the rules are simple but strict:</p>
+  <ul>
+    <li>If any ingredient <b>Contains</b> an allergen, the product contains it.</li>
+    <li>Otherwise, if any ingredient <b>May contain</b> it, the product carries that cross-contact status.</li>
+    <li>If any ingredient is <b>Unknown</b>, the product status is not settled, whatever the other ingredients say.</li>
+    <li>Only when every ingredient is <b>Not present</b> can the product be recorded as not present for that allergen.</li>
+  </ul>
+  <p>That third rule is the one spreadsheets usually break, because an empty cell silently counts as a "no." Quantities do not dilute a status either: a 0.1% ingredient still carries its allergen. And each product cell should keep the names of the materials that drove it, so "why is milk a Contains?" is answered in one glance.</p>
+
+  <h2 id="columns">The columns a working template needs</h2>
+  <p>If you build the sheet yourself, these are the columns that carry the rules above. Put one status column per allergen on the union of the lists you sell against — for EU and US markets that is the EU 14 plus the US 9 (see <a href="eu14-us9-allergens.html">the two lists</a>).</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Block</th><th>Columns</th><th>Why it is there</th></tr></thead>
+      <tbody>
+        <tr><td>Identity</td><td>Material name, supplier, manufacturing site (if more than one)</td><td>One row per material per supplier; two suppliers are two facts.</td></tr>
+        <tr><td>Version &amp; date</td><td>Spec reference, spec issue date, review cycle, next review date</td><td>A declaration without a date cannot be judged for freshness.</td></tr>
+        <tr><td>Status</td><td>One column per allergen: Contains / May contain / Not present / Unknown</td><td>Fixed values; a blank is never "not present".</td></tr>
+        <tr><td>Evidence</td><td>Supporting sentence, page or section, document on file</td><td>Turns "how do you know?" into a lookup.</td></tr>
+        <tr><td>Review</td><td>Last reviewed date, reviewer, reviewer note</td><td>Shows the record was checked and what was decided.</td></tr>
+        <tr><td>Product view</td><td>Recipe lines, rolled-up status per allergen, driving materials</td><td>Derived from the ingredient sheet, never typed by hand.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Keep the product view as a formula or export from the ingredient sheet. The moment someone types a status directly into a product row, you have two sources of truth again.</p>
+
+  <h2 id="this-week">What to do this week</h2>
+  <ol>
+    <li>Pick your ten highest-volume ingredients.</li>
+    <li>For each one, find the current supplier declaration and record the four-state status for the allergens you track.</li>
+    <li>Note the document reference, its date and the supporting sentence; mark anything you cannot support as <b>Unknown</b>.</li>
+    <li>Send the supplier a short request for the missing fields.</li>
+  </ol>
+  <p>You now have a matrix that admits what it does not know — which is the first step to one you can trust.</p>
+
+  <div class="cta-card">
+    <h2>AllergenLedger ships this structure</h2>
+    <p>One record per material, a four-state status per allergen, the quoted evidence sentence and page, a spec-date review clock and automatic product roll-ups. It runs in your browser: no account, nothing uploaded, and your data exports as one JSON file. Open the sample workspace to see the end result before you type anything.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="../app.html?sample=1">Open the sample workspace</a>
+      <a class="btn btn-outline" href="../methodology.html">How the record is built</a>
+    </div>
+  </div>
+
+  <h2>Related guides</h2>
+  <div class="related">
+    <a class="guide-card" href="supplier-specification-sheet-fields.html"><span class="num">03</span><h3>Supplier Specification Sheet: The Allergen Fields to Request</h3><p>What to ask for so the evidence column can actually be filled in.</p><span class="read">Read guide →</span></a>
+    <a class="guide-card" href="may-contain-vs-contains.html"><span class="num">04</span><h3>"May Contain" vs "Contains": Keeping the Two Apart</h3><p>Why two similar-looking statements are two different facts.</p><span class="read">Read guide →</span></a>
+    <a class="guide-card" href="recheck-supplier-allergen-declarations.html"><span class="num">05</span><h3>How Often Should You Re-Check Declarations?</h3><p>A cadence built on change notices, renewals and a quarterly sweep.</p><span class="read">Read guide →</span></a>
+  </div>
+
+  <p class="doc-foot">AllergenLedger — decision-support tool, not legal advice. Guide updated 17 December 2026. <a href="index.html">All guides</a> · <a href="../index.html">Home</a></p>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="../index.html" style="color:#fff"><span class="brand-mark">AL</span> AllergenLedger</a>
+        <p class="small" style="color:#90a89d;margin-top:12px;max-width:34ch">Local-first allergen records, matrices and label audits for small food businesses. Decision-support tool, not legal advice.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="../app.html?sample=1">Demo workspace</a></li>
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#pricing">Pricing</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Guides</h4>
+        <ul>
+          <li><a href="index.html">All guides</a></li>
+          <li><a href="allergen-matrix-template.html">Allergen matrix template</a></li>
+          <li><a href="eu14-us9-allergens.html">EU 14 vs US 9</a></li>
+          <li><a href="may-contain-vs-contains.html">May contain vs contains</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Trust</h4>
+        <ul>
+          <li><a href="../privacy.html">Privacy</a></li>
+          <li><a href="../terms.html">Terms</a></li>
+          <li><a href="../methodology.html">Methodology</a></li>
+          <li><a href="../methodology.html#limits">Known limits</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 AllergenLedger (preview build)</span>
+      <span class="spacer"></span>
+      <span>EU 14 · US 9 · no upload · no account</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

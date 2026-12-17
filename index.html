@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AllergenLedger — supplier specs to allergen matrices and label audits</title>
+<meta name="description" content="For small food manufacturers, importers and food consultants: turn supplier specification PDFs into an EU 14 / US 9 allergen matrix, with the evidence sentence kept, and audit your printed label against it. Local-first — nothing is uploaded.">
+<meta property="og:title" content="AllergenLedger — allergen matrices without uploading your specs">
+<meta property="og:description" content="Paste or upload a supplier spec, confirm the allergens, get a product matrix and a label audit. Runs entirely in your browser.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d6b4f'/%3E%3Ctext x='16' y='21' font-family='Arial' font-size='13' font-weight='bold' fill='white' text-anchor='middle'%3EAL%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html"><span class="brand-mark">AL</span> AllergenLedger</a>
+    <button class="btn btn-ghost btn-sm nav-toggle" data-act="toggleNav" aria-label="Menu">Menu</button>
+    <div class="nav-links" id="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a href="guides/index.html">Guides</a>
+    </div>
+    <div class="nav-cta">
+      <span class="beta">Early access</span>
+      <a class="btn btn-sm" href="app.html?sample=1">Open the demo</a>
+      <a class="btn btn-primary btn-sm keep" href="#pricing">Get early access</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="pill-row">
+        <span class="pill">EU 14 allergens</span>
+        <span class="pill">US 9 (FALCPA + sesame)</span>
+        <span class="pill">No upload</span>
+      </div>
+      <h1>Turn supplier specs into an allergen matrix you can defend.</h1>
+      <p class="lead">Paste a specification or drop in the PDF. AllergenLedger pulls the allergen statement out with <b>the exact sentence it came from</b>, keeps every unconfirmed cell as an open question, and checks your printed label against the record — in minutes, not another Sunday in Excel.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href="app.html?sample=1">Open the sample workspace →</a>
+        <a class="btn btn-lg" href="#how">See how it works</a>
+      </div>
+      <div class="hero-micro">
+        <span>No account</span>
+        <span>Nothing leaves your browser</span>
+        <span>Works offline</span>
+      </div>
+    </div>
+
+    <div class="mock" aria-hidden="true">
+      <div class="mock-bar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span>
+        <span class="mock-title">allergenledger / materials / soy-sauce</span></div>
+      <div class="mock-body">
+        <div class="mock-row"><span class="name">Brewed soy sauce</span> <span class="chip c-c">Contains</span> <span class="chip c-m">May contain</span></div>
+        <div class="small muted" style="font-size:.76rem">Hana Foods · spec HF-SS-2026 · 24 days old</div>
+        <div class="mock-quote">“Ingredients: water, <mark>soybeans</mark>, <mark>wheat</mark>, salt. Allergens: <mark>soy</mark>, <mark>wheat</mark>.” <span class="muted">p.1</span></div>
+        <div class="mock-quote may">“Produced in a facility that also handles <mark>sesame</mark>.” <span class="muted">p.2</span></div>
+        <div class="mock-scroll">
+        <table class="mock-table">
+          <thead><tr><th>Product</th><th>Soy</th><th>Wheat</th><th>Sesame</th><th>Milk</th><th>Label</th></tr></thead>
+          <tbody>
+            <tr><td>Teriyaki bites</td><td><span class="chip c-c">C</span></td><td><span class="chip c-c">C</span></td><td><span class="chip c-m">M</span></td><td><span class="chip c-q">?</span></td><td><span class="chip c-c">1 gap</span></td></tr>
+            <tr><td>Sourdough loaf</td><td><span class="chip c-n">N</span></td><td><span class="chip c-c">C</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">Clear</span></td></tr>
+            <tr><td>Cookie box</td><td><span class="chip c-c">C</span></td><td><span class="chip c-c">C</span></td><td><span class="chip c-m">M</span></td><td><span class="chip c-c">C</span></td><td><span class="chip c-m">Review</span></td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+      <div class="mock-foot">Every cell keeps its evidence. <b>? never counts as “none”.</b></div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Why another spreadsheet is not the answer</div>
+      <h2>The expensive mistakes live in the blank cells</h2>
+      <p>Allergen recalls rarely come from a missing tool. They come from a blank that everybody read as “none”, from a supplier who changed a line without telling anyone, and from a label that was printed last year.</p>
+    </div>
+    <div class="quote-grid">
+      <div class="quote">“We have 200 spec PDFs in an inbox. I cannot see which product contains what without rebuilding the spreadsheet every audit.”<span>Small bakery, 12 SKUs</span></div>
+      <div class="quote">“Our supplier swapped an ingredient. We found out from a customer, not from them — the label still said the old list.”<span>Importer, EU/Asia specs</span></div>
+      <div class="quote">“Is the empty cell ‘none’ or ‘nobody checked’? Nobody in the office knows, and that is the whole risk.”<span>QA consultant, 9 clients</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="band">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">How it works</div>
+      <h2>Three steps, about ten minutes</h2>
+      <p>No setup call, no import template, no account. The app opens with a sample workspace so you can see the end result before you type anything.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-n">1</div>
+        <h3>Bring the spec in</h3>
+        <p>Paste the supplier's text or drop the PDF. The text is read <b>on your device</b> — nothing is uploaded. The parser works across English, Korean and common EU/Asian supplier wording.</p>
+      </div>
+      <div class="step">
+        <div class="step-n">2</div>
+        <h3>Confirm, don't guess</h3>
+        <p>For every allergen it finds, you get the sentence and the page. You set <code>C</code> contains, <code>M</code> may contain, <code>N</code> none or <code>?</code> still to check. The tool never fills a blank with “none”.</p>
+      </div>
+      <div class="step">
+        <div class="step-n">3</div>
+        <h3>Build the matrix and audit the label</h3>
+        <p>Add the materials to a product and the matrix rolls up automatically. Paste the allergen statement from your printed label and the audit lists what is missing, over-declared, unconfirmed or past its 90-day spec review.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">What is in the build</div>
+      <h2>Built for the documents you already have</h2>
+      <p>Six things a small manufacturer, importer or consultant actually needs — and a deliberate refusal to do the seventh.</p>
+    </div>
+    <div class="cards-3">
+      <div class="card">
+        <div class="icon-sq">01</div>
+        <h3>Evidence, not a black box</h3>
+        <p>Every detected allergen keeps the quoted sentence and page it came from. When QA asks “why does it say sesame?”, the answer is one click away.</p>
+      </div>
+      <div class="card">
+        <div class="icon-sq">02</div>
+        <h3>Contains vs may contain</h3>
+        <p>“Allergens: soy, wheat” is not the same statement as “produced in a facility that also handles sesame”. The parser separates the two and keeps them apart in the matrix.</p>
+      </div>
+      <div class="card">
+        <div class="icon-sq">03</div>
+        <h3>Blank is never “free from”</h3>
+        <p>Unconfirmed cells stay <b>?</b> and bubble up into the product matrix as a warning. A confirmed <b>N</b> is a decision somebody made and signed.</p>
+      </div>
+      <div class="card">
+        <div class="icon-sq">04</div>
+        <h3>Label audit with a verdict</h3>
+        <p>Paste the label statement and get a list: missing declaration (critical), missing “may contain” advisory, over-declaration, unresolved material, stale spec.</p>
+      </div>
+      <div class="card">
+        <div class="icon-sq">05</div>
+        <h3>Spec review clock</h3>
+        <p>Every material has a spec date and a review cycle (90 days by default). The dashboard shows what is due before your customer's auditor does.</p>
+      </div>
+      <div class="card">
+        <div class="icon-sq">06</div>
+        <h3>Exports that match the record</h3>
+        <p>Matrix and findings as CSV or XLSX, a landscape A4 audit report for the QA file, and a complete JSON backup you can move to another machine.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">The output</div>
+      <h2>One matrix, every product, every allergen</h2>
+      <p>Print it, export it, or hover a cell to see which material drove the value. This is the demo workspace that ships with the app.</p>
+    </div>
+    <div class="preview">
+      <div class="preview-head">
+        <b style="font-size:.9rem">Allergen matrix</b>
+        <span class="muted small">EU 14 · 3 products · Cedar &amp; Rye Bakery (sample data)</span>
+      </div>
+      <div style="overflow:auto">
+        <table class="preview-table">
+          <thead>
+            <tr>
+              <th>Product</th><th>Gluten</th><th>Crust.</th><th>Egg</th><th>Fish</th><th>Lupin</th><th>Milk</th><th>Moll.</th><th>Mustard</th><th>Peanut</th><th>Sesame</th><th>Soy</th><th>Sulph.</th><th>Tree nuts</th><th>Celery</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Signature sourdough loaf</td><td><span class="chip c-c">C</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td></tr>
+            <tr><td>Brown butter chocolate chip cookies</td><td><span class="chip c-c">C</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-c">C</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-c">C</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-m">M</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-c">C</span></td><td><span class="chip c-n">N</span></td><td><span class="chip c-m">M</span></td><td><span class="chip c-n">N</span></td></tr>
+            <tr><td>Smoked sea salt crackers</td><td><span class="chip c-c">C</span></td><td><span class="chip c-q">?</span></td><td><span class="chip c-q">?</span></td><td><span class="chip c-q">?</span></td><td><span class="chip c-q">?</span></td><td><span class="chip c-c">C</span></td><td><span class="chip c-q">?</span></td><td><span class="chip c-q">?</span></td><td><span class="chip c-q">?</span></td><td><span class="chip c-q">?</span></td><td><span class="chip c-m">M</span></td><td><span class="chip c-q">?</span></td><td><span class="chip c-q">?</span></td><td><span class="chip c-q">?</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="preview-foot">
+        <span><span class="chip c-c">C</span> contains</span>
+        <span><span class="chip c-m">M</span> may contain</span>
+        <span><span class="chip c-q">?</span> not confirmed</span>
+        <span><span class="chip c-n">N</span> none, confirmed per material</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" class="band-green">
+  <div class="wrap">
+    <div class="cards-2" style="align-items:center;gap:44px">
+      <div>
+        <div class="eyebrow" style="color:#8fd3b4">Local-first by design</div>
+        <h2>Your specs are commercially sensitive. They should not become our database.</h2>
+        <p class="muted">Food companies lose deals over formulations. AllergenLedger has no server, no account and no analytics: the app is a static page, the data lives in your browser's IndexedDB, and the PDF is parsed on your own machine. You take it with you as a JSON file.</p>
+      </div>
+      <div class="cards-3" style="grid-template-columns:1fr;gap:12px">
+        <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#eaf5ef">
+          <h3 style="color:#fff;font-size:.98rem">No upload, no account</h3>
+          <p style="color:#b9d3c8">Open the page and work. There is no sign-in, so there is nothing to leak.</p>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)">
+          <h3 style="color:#fff;font-size:.98rem">Portable by default</h3>
+          <p style="color:#b9d3c8">One JSON file holds every material, product and label check. Import it on another computer.</p>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)">
+          <h3 style="color:#fff;font-size:.98rem">Honest limits</h3>
+          <p style="color:#b9d3c8">Scanned image PDFs are not read yet, and the tool never decides compliance for you. It keeps the evidence and the open questions.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <div class="section-head center" style="margin-left:auto;margin-right:auto">
+      <div class="eyebrow">Pricing</div>
+      <h2>Cheaper than one wasted label run</h2>
+      <p>FoodDocs and ReciPal start around £69 and $59 a month. This is the same job for a five-person operation — or a consultant billing nine clients.</p>
+    </div>
+
+    <div class="center">
+      <div class="billing-toggle" role="group" aria-label="Billing period">
+        <button class="on" data-billing="monthly">Monthly</button>
+        <button data-billing="annual">Annual — save 35%</button>
+      </div>
+    </div>
+
+    <div class="pricing">
+      <div class="plan">
+        <h3>Free</h3>
+        <div class="price">$0</div>
+        <div class="small muted">Try it on one product</div>
+        <ul>
+          <li>10 materials, 1 product</li>
+          <li>Matrix preview</li>
+          <li>JSON backup</li>
+          <li>EU 14 &amp; US 9 lists</li>
+        </ul>
+        <a class="btn" href="app.html?sample=1">Open the demo</a>
+      </div>
+
+      <div class="plan featured">
+        <span class="tag">Most popular</span>
+        <h3>Pro</h3>
+        <div class="price" data-price="pro">$19<small>/month</small></div>
+        <div class="small muted" data-sub="pro">or $149/year</div>
+        <ul>
+          <li>300 materials, 30 products</li>
+          <li>Label audit with verdicts</li>
+          <li>XLSX + print audit report</li>
+          <li>Spec review clock</li>
+          <li>Change history</li>
+        </ul>
+        <button class="btn btn-primary" data-act="waitlist" data-plan="Pro">Join early access</button>
+      </div>
+
+      <div class="plan">
+        <h3>Consultant</h3>
+        <div class="price">$49<small>/month</small></div>
+        <div class="small muted">For QA freelancers</div>
+        <ul>
+          <li>10 client workspaces</li>
+          <li>Your logo on audit reports</li>
+          <li>Everything in Pro</li>
+          <li>Priority support</li>
+        </ul>
+        <button class="btn" data-act="waitlist" data-plan="Consultant">Join early access</button>
+      </div>
+
+      <div class="plan">
+        <h3>Lite</h3>
+        <div class="price">$79<small> once</small></div>
+        <div class="small muted">No subscription</div>
+        <ul>
+          <li>Pro for 12 months</li>
+          <li>Updates included</li>
+          <li>Renew at $39/year</li>
+          <li>Same local-first app</li>
+        </ul>
+        <button class="btn" data-act="waitlist" data-plan="Lite">Join early access</button>
+      </div>
+    </div>
+    <p class="center small muted" style="margin-top:22px">Prices are what we intend to charge at launch. Checkout is not connected in this preview build — nothing is charged and no card details are collected here.</p>
+  </div>
+</section>
+
+<section id="faq" class="band">
+  <div class="wrap narrow">
+    <div class="section-head">
+      <div class="eyebrow">Questions</div>
+      <h2>Straight answers</h2>
+    </div>
+    <details class="faq" open>
+      <summary>Does it upload my supplier specs anywhere?</summary>
+      <p>No. There is no backend. The page, the parser and the PDF reader all run in your browser, and the data is stored in this browser's IndexedDB until you export or delete it. You can load the app, switch off the network, and keep working.</p>
+    </details>
+    <details class="faq">
+      <summary>Is this legal or regulatory advice?</summary>
+      <p>No, and it is not marketed as such. AllergenLedger is a document workbench: it extracts what a spec says, keeps the quote, rolls up the matrix and compares the label. The judgement — and the sign-off — stays with your QA function and your regulator's current guidance.</p>
+    </details>
+    <details class="faq">
+      <summary>How accurate is the allergen detection?</summary>
+      <p>It is rule-based, not a language model: a dictionary of EU 14 / US 9 terms across English, Korean and several supplier languages, with context rules that separate “contains” from “may contain” and from “free from”. It is deliberately conservative: it proposes candidates and never confirms them. Anything it misses stays <b>?</b>, which is visible, rather than silently “none”.</p>
+    </details>
+    <details class="faq">
+      <summary>Can it read a scanned PDF?</summary>
+      <p>Not yet. Text-based PDFs are read on your device. For a scanned spec, paste the text or ask the supplier for the text version — OCR is on the roadmap, not in this build.</p>
+    </details>
+    <details class="faq">
+      <summary>What happens if my browser storage is cleared?</summary>
+      <p>You lose the workspace unless you exported a backup. That is why the JSON export is one button in the header of Settings and the app reminds you before the first big import. Moving to a new computer is the same file.</p>
+    </details>
+    <details class="faq">
+      <summary>Which allergen lists are included?</summary>
+      <p>EU 14 (Annex II, including sesame and sulphites) and US 9 (FALCPA major allergens plus sesame since 2023). You can switch the view per workspace and build a custom list if your customer's specification sheet differs.</p>
+    </details>
+  </div>
+</section>
+
+<section>
+  <div class="wrap center" style="padding:20px 0 0">
+    <h2 style="margin-bottom:10px">See it on the sample bakery first</h2>
+    <p class="muted" style="max-width:52ch;margin:0 auto 24px">Three products, seven materials, one deliberately missing soy declaration. Load the demo and see whether the audit finds it.</p>
+    <a class="btn btn-primary btn-lg" href="app.html?sample=1">Open the sample workspace</a>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="index.html" style="color:#fff"><span class="brand-mark">AL</span> AllergenLedger</a>
+        <p class="small" style="color:#90a89d;margin-top:12px;max-width:34ch">Local-first allergen records, matrices and label audits for small food businesses. Decision-support tool, not legal advice.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="app.html?sample=1">Demo workspace</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="guides/index.html">Guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Trust</h4>
+        <ul>
+          <li><a href="privacy.html">Privacy</a></li>
+          <li><a href="terms.html">Terms</a></li>
+          <li><a href="methodology.html">Methodology</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="#" data-act="waitlist" data-plan="General">Early access list</a></li>
+          <li><a href="methodology.html#limits">Known limits</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 AllergenLedger (preview build)</span>
+      <span class="spacer"></span>
+      <span>EU 14 · US 9 · no upload · no account</span>
+    </div>
+  </div>
+</footer>
+
+<div id="modal-root"></div>
+<script src="assets/js/landing.js"></script>
+</body>
+</html>

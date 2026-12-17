@@ -1,0 +1,109 @@
+# AllergenLedger — 글로벌 1호 MVP (제작·검증 완료본)
+
+소규모 식품 제조사·수입사·푸드 컨설턴트용 **"공급 스펙 → 알레르겐 등록부" 로컬퍼스트 영문 웹앱**.
+서버·DB·계정·네트워크 호출이 0건이며, 스펙 텍스트/PDF는 브라우저 안에서만 처리된다.
+
+- 기획 원문: `../mvp-global-plan.md`
+- 이 폴더: `work/allergen-ledger/` (GitHub Pages 서브패스 `/allergen-ledger/` 기준으로 상대 경로 사용)
+- 상태: **MVP 제작·자동 테스트·헤드리스 브라우저 검증 완료. 배포·결제 연동은 미실행(승인 필요).**
+
+## 폴더 구조
+
+```
+index.html               랜딩(가치 제안·기능·가격·FAQ·얼리액세스 모달)
+app.html                 앱 셸(대시보드/소재/제품/매트릭스/설정)
+guides/index.html        SEO 가이드 6편 목록(영문)
+guides/*.html            가이드 6편(매트릭스, EU14/US9, 공급사 스펙 필드, May contain vs Contains, 재점검 주기, 스프레드시트 한계)
+privacy.html             개인정보 처리 안내 (로컬퍼스트 설명)
+terms.html               이용약관 (면책: decision support, not legal advice)
+methodology.html         추출·롤업·라벨 대조·90일 규칙의 실제 동작과 한계
+sitemap.xml / robots.txt 검색엔진용 사이트맵(모든 공개 페이지)과 크롤 규칙
+assets/css/site.css      랜딩·법적 페이지
+assets/css/guides.css    가이드 페이지 문서 타이포그래피(사이트 토큰 재사용)
+assets/css/app.css       앱 UI
+assets/js/allergens.js   EU 14 / US 9 카탈로그 + 다국어 용어 사전
+assets/js/extract.js     규칙 기반 추출 엔진(문장 분해·contains/may contain/free-from 판정)
+assets/js/matrix.js      제품 롤업 · 라벨 대조 · 스펙 경과일 · CSV
+assets/js/xlsx.js        의존성 없는 XLSX 작성기(store-only ZIP)
+assets/js/store.js       IndexedDB (+ 메모리 폴백) · JSON 백업/복원
+assets/js/sample-data.js 가상 샘플 워크스페이스(7 소재 · 3 제품)
+assets/js/app.js         앱 UI/라우터
+assets/js/landing.js     랜딩 인터랙션(가격 토글·얼리액세스 모달)
+assets/vendor/           PDF.js 3.11.174 (오프라인 로컬 번들, Apache-2.0)
+tests.html + tests.js    브라우저에서 실행되는 자동 테스트 69건
+tools/run_tests.py       테스트 러너(로컬 서버 + 헤드리스 Chromium)
+tools/verify.py          E2E 검증 37항목(렌더링·플로우·내보내기·인쇄 PDF·모바일)
+qa/                      검증 산출물(스크린샷·CSV·XLSX·백업·감사 PDF·결과 JSON)
+```
+
+## 실행
+
+정적 파일이므로 아무 정적 서버로 열면 된다. 서브패스 배포를 그대로 재현하려면:
+
+```bash
+cd work && python3 -m http.server 8000
+# http://localhost:8000/allergen-ledger/index.html
+```
+
+첫 화면에서 **"Load the sample workspace"** 또는 `app.html?sample=1`로 3클릭 안에 매트릭스를 볼 수 있다.
+
+## 검증 결과 (2026-12-17)
+
+```
+python3 tools/run_tests.py     →  69/69 통과 (추출·롤업·라벨 대조·경과일·CSV·XLSX·IndexedDB)
+python3 tools/verify.py        →  66/66 통과 (가이드 7페이지·전체 내부 링크·sitemap·JS 오류 0건 포함)
+```
+
+`tools/verify.py`가 실제로 확인하는 것:
+
+| 항목 | 내용 |
+| --- | --- |
+| 자동 테스트 | tests.html을 실제 브라우저에서 실행해 69건 전부 통과 |
+| 랜딩 | 렌더링, 4개 가격 카드, 개인정보/약관/방법론 링크, 얼리액세스 모달(로컬 저장·전송 없음 안내), 연간 가격 토글 |
+| 앱 | `/allergen-ledger/` 서브패스에서 샘플 로드, 대시보드 통계, 소재 7건, 검색 필터 |
+| 증거 | 소재 상세에서 원문 인용문·페이지 표시, may contain 문장 분리 |
+| 상태 저장 | C/M/N/? 변경 → 새로고침 후에도 IndexedDB에 유지 |
+| 제품 | 쿠키 제품에서 **대두 표기 누락(CRITICAL)** 자동 발견, 버터 스펙 124일 경과(MEDIUM) |
+| PDF | 2페이지 스펙 PDF를 업로드 → PDF.js로 기기 내 추출 → 후보 4종 표시 → 소재 생성 |
+| 내보내기 | 매트릭스 CSV(BOM·헤더), XLSX(openpyxl로 열어 시트·헤더·행 확인), findings CSV, JSON 백업 |
+| 인쇄 | 감사 리포트가 A4 가로 PDF 1장으로 렌더링 |
+| 법적 페이지 | privacy/terms/methodology 렌더링 |
+| 가이드 | guides/index.html 카드 6개, 6편 렌더링·본문·canonical·목록 역링크, 전체 공개 페이지 내부 링크/자산 200, sitemap.xml 12개 URL과 파일 일치 |
+| 모바일 | 390px에서 가로 오버플로 없음(랜딩·앱·가이드), 스크린샷 14장 |
+
+검증 산출물: `qa/verify-report.json`, `qa/01~17-*.png`, `qa/audit-report.pdf`, `qa/allergen-matrix.xlsx`, `qa/allergen-matrix.csv`, `qa/allergen-findings.csv`, `qa/backup.json`.
+
+> 헤드리스 Chromium은 `LD_LIBRARY_PATH=/workspace/.sysroot/usr/lib/x86_64-linux-gnu`와 `FONTCONFIG_FILE=/workspace/tmp/fonts.conf`를 설정해야 실행된다.
+
+## 가이드 콘텐츠 사실관계 메모
+
+- 가이드는 EU 14(Reg. 1169/2011 Annex II: 곡류 함유 글루텐, 갑각류, 달걀, 생선, 땅콩, 대두, 우유, 견과류, 샐러리, 겨자, 참깨, 아황산류 10mg/kg·L 초과, 루핀, 연체동물)와 US 9(FALCPA+FASTER Act sesame, 2023.1.1 발효)를 사용한다.
+- 앱이 실제로 제공하지 않는 기능(무료 엑셀 템플릿 다운로드, 변경 이력/버전 diff 뷰, Consultant 다중 워크스페이스, OCR)은 가이드 CTA·본문에서 주장하지 않는다. 앱이 실제로 하는 것(소재별 4상태, 인용 문장·페이지, PDF.js 텍스트 추출, EU14/US9 프리셋, 90일 검토 시계, CSV/XLSX/JSON 내보내기)만 서술한다.
+- 요금(Free 10소재·1제품, Pro $19/월·$149/년, Consultant $49/월, Lite $79 1회)은 출시 예정가이며 이 미리보기 빌드에서는 결제가 연결되지 않았음을 명시한다.
+
+## 제품 규칙(설계 의도)
+
+- **빈칸은 "없음"이 아니다.** 스펙에 언급되지 않은 알레르겐은 자동으로 `N`이 되지 않고 `?`(CHECK)로 남는다.
+- **추측 금지.** 추출 결과는 후보이며, 확정은 사람이 누른다. 모든 후보에는 근거 문장·페이지가 붙는다.
+- **롤업 규칙.** 제품의 알레르겐 = 재료 중 하나라도 C면 C, 아니면 M이 있으면 M, 아니면 미확인 재료가 있으면 `?`, 전부 N일 때만 N.
+- **라벨 대조.** 누락(치명) / 과소표기(높음) / may contain 고지 누락(높음) / 미확인 재료(중간) / 스펙 90일 경과(중간) / 과다표기(낮음).
+- **법률 자문 아님.** 모든 화면과 인쇄물에 "decision-support tool, not legal advice" 고지를 넣었다.
+
+## 알려진 한계 (의도적으로 남긴 것)
+
+- 스캔 이미지 PDF는 읽지 않는다(OCR 미포함). 텍스트 PDF만 지원.
+- 영양 라벨 계산, 다중 워크스페이스(Consultant), 스펙 버전 diff 뷰는 2단계.
+- 추출은 규칙 기반이라 사전에 없는 표현은 놓친다 → 그래서 `?`로 남고, 사람이 확인하게 설계했다.
+- 결제·라이선스는 미연동. 가격표와 "Join early access" 모달은 안내용이며 어떤 카드 정보도 받지 않는다.
+
+## 배포 시 필요한 것 (승인 후)
+
+1. GitHub `@haha4749-pixel` 계정에 저장소 생성 → 이 폴더 내용 push (Pages 소스: main / root)
+2. Pages URL: `https://haha4749-pixel.github.io/allergen-ledger/` (상대 경로라 서브패스 그대로 동작)
+3. 도메인 연결은 선택(연 1.5만 원대)
+4. 결제는 Polar 또는 Gumroad 계정 개설 후 라이선스 키 연동(2단계)
+
+## 데이터·저작권
+
+샘플 데이터의 회사·스펙·라벨은 전부 가상이다. 일미푸드 및 거래처의 실제 데이터는 사용하지 않았다.
+`assets/vendor/pdf.min.js`, `pdf.worker.min.js`는 Mozilla PDF.js 3.11.174(Apache-2.0) 원본이다.

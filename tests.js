@@ -1,0 +1,699 @@
+/*
+ * AllergenLedger test suite.
+ * Pure assertions against the shipped modules; results are rendered into tests.html
+ * and exposed as window.TEST_RESULTS for the headless verification runner.
+ */
+(function () {
+  'use strict';
+
+  var A = AL.Allergens, X = AL.Extract, M = AL.Matrix, XLSX = AL.XLSX, S = AL.Store;
+
+  var results = [];
+  var currentGroup = '';
+
+  function group(name) { currentGroup = name; }
+
+  function test(name, fn) {
+    var entry = { group: currentGroup, name: name, ok: false, error: null, ms: 0 };
+    var t0 = (window.performance || Date).now();
+    try {
+      fn();
+      entry.ok = true;
+    } catch (err) {
+      entry.error = err && err.message ? err.message : String(err);
+    }
+    entry.ms = Math.round(((window.performance || Date).now() - t0) * 100) / 100;
+    results.push(entry);
+  }
+
+  function fail(msg) { throw new Error(msg); }
+  function assert(cond, msg) { if (!cond) fail(msg || 'expected truthy'); }
+  function eq(actual, expected, msg) {
+    if (actual !== expected) fail((msg ? msg + ': ' : '') + 'expected ' + JSON.stringify(expected) + ', got ' + JSON.stringify(actual));
+  }
+  function deepEq(actual, expected, msg) {
+    var a = JSON.stringify(actual), b = JSON.stringify(expected);
+    if (a !== b) fail((msg ? msg + ': ' : '') + 'expected ' + b + ', got ' + a);
+  }
+  function keys(obj) { return Object.keys(obj).sort(); }
+
+  function statusOf(res, id) { return res.hits[id] ? res.hits[id].status : null; }
+
+  /* ============ 1. extraction: core statements ============ */
+  group('Extraction — core statements');
+
+  test('contains statement maps to C', function () {
+    var r = X.extract('Ingredients: water, soybeans, wheat, salt. Allergens: soy, wheat.');
+    eq(statusOf(r, 'soybeans'), 'C');
+    eq(statusOf(r, 'gluten'), 'C');
+    eq(statusOf(r, 'milk'), null);
+  });
+
+  test('may contain maps to M, not C', function () {
+    var r = X.extract('Ingredients: sugar, cocoa. May contain milk and peanuts.');
+    eq(statusOf(r, 'milk'), 'M');
+    eq(statusOf(r, 'peanuts'), 'M');
+  });
+
+  test('C wins over M for the same allergen', function () {
+    var r = X.extract('Ingredients: milk powder. May contain milk traces.');
+    eq(statusOf(r, 'milk'), 'C');
+  });
+
+  test('adjacent sentences are separated: contains milk / may contain sesame', function () {
+    var r = X.extract('Allergens: milk. May contain sesame.');
+    eq(statusOf(r, 'milk'), 'C');
+    eq(statusOf(r, 'sesame'), 'M');
+  });
+
+  test('semicolon separates statements', function () {
+    var r = X.extract('Allergens: milk; may contain sesame');
+    eq(statusOf(r, 'milk'), 'C');
+    eq(statusOf(r, 'sesame'), 'M');
+  });
+
+  test('facility wording maps to M', function () {
+    var r = X.extract('Produced in a facility that also handles sesame.');
+    eq(statusOf(r, 'sesame'), 'M');
+  });
+
+  test('shared equipment wording maps to M', function () {
+    var r = X.extract('Packed on shared equipment with tree nuts.');
+    eq(statusOf(r, 'tree_nuts'), 'M');
+  });
+
+  test('"not suitable for" is an advisory (M)', function () {
+    var r = X.extract('Not suitable for people with an egg allergy.');
+    eq(statusOf(r, 'eggs'), 'M');
+  });
+
+  test('evidence sentence is kept with the page number', function () {
+    var r = X.extract([{ page: 1, text: 'Cover page, no allergens here.' },
+      { page: 2, text: 'Allergen declaration: contains sesame.' }]);
+    eq(statusOf(r, 'sesame'), 'C');
+    eq(r.hits.sesame.evidence[0].page, 2);
+    assert(r.hits.sesame.evidence[0].text.indexOf('sesame') !== -1, 'evidence text should contain the term');
+  });
+
+  test('multi-allergen list in one sentence', function () {
+    var r = X.extract('Contains: wheat, milk, egg, soy, sesame.');
+    deepEq(keys(r.hits), ['eggs', 'gluten', 'milk', 'sesame', 'soybeans']);
+  });
+
+  test('soy sauce hits both soy and gluten', function () {
+    var r = X.extract('Ingredients: soy sauce (water, soybeans, wheat, salt).');
+    eq(statusOf(r, 'soybeans'), 'C');
+    eq(statusOf(r, 'gluten'), 'C');
+  });
+
+  test('teriyaki glaze is treated as soy + wheat', function () {
+    var r = X.extract('Seasoning: teriyaki glaze.');
+    eq(statusOf(r, 'soybeans'), 'C');
+    eq(statusOf(r, 'gluten'), 'C');
+  });
+
+  test('empty text produces no hits', function () {
+    var r = X.extract('   \n  ');
+    eq(keys(r.hits).length, 0);
+  });
+
+  /* ============ 2. extraction: false positives and negation ============ */
+  group('Extraction — exclusions and negation');
+
+  test('coconut milk does not count as milk', function () {
+    var r = X.extract('Ingredients: coconut milk, sugar.');
+    eq(statusOf(r, 'milk'), null);
+  });
+
+  test('cocoa butter and peanut butter are not dairy', function () {
+    var r = X.extract('Ingredients: cocoa butter, peanut butter, sugar.');
+    eq(statusOf(r, 'milk'), null);
+    eq(statusOf(r, 'peanuts'), 'C');
+  });
+
+  test('eggplant is not egg', function () {
+    var r = X.extract('Ingredients: eggplant, olive oil.');
+    eq(statusOf(r, 'eggs'), null);
+  });
+
+  test('nutmeg is not a tree nut', function () {
+    var r = X.extract('Spices: nutmeg, cinnamon.');
+    eq(statusOf(r, 'tree_nuts'), null);
+  });
+
+  test('crayfish is a crustacean, not fish', function () {
+    var r = X.extract('Ingredients: crayfish tails.');
+    eq(statusOf(r, 'crustaceans'), 'C');
+    eq(statusOf(r, 'fish'), null);
+  });
+
+  test('"does not contain" becomes a free-from claim, not a hit', function () {
+    var r = X.extract('This product does not contain milk, egg or soy.');
+    eq(statusOf(r, 'milk'), null);
+    eq(r.freeFrom.length, 3);
+    deepEq(r.freeFrom.map(function (f) { return f.allergenId; }).sort(), ['eggs', 'milk', 'soybeans']);
+  });
+
+  test('free-from claim is never auto-applied as None', function () {
+    var r = X.extract('Gluten free recipe.');
+    eq(statusOf(r, 'gluten'), null);
+    assert(!r.hits.gluten, 'no hit should be produced');
+  });
+
+  test('"free from" phrase is recorded as evidence of absence', function () {
+    var r = X.extract('Free from peanuts.');
+    eq(r.freeFrom.length, 1);
+    eq(r.freeFrom[0].allergenId, 'peanuts');
+    eq(r.freeFrom[0].evidence.kind, 'negative');
+  });
+
+  /* ============ 3. extraction: languages and ambiguity ============ */
+  group('Extraction — languages');
+
+  test('Korean spec: ingredients and allergen statement', function () {
+    var r = X.extract('원재료명: 밀가루, 대두, 우유. 알레르기 유발물질: 우유, 대두 함유.');
+    eq(statusOf(r, 'gluten'), 'C');
+    eq(statusOf(r, 'soybeans'), 'C');
+    eq(statusOf(r, 'milk'), 'C');
+  });
+
+  test('Korean shared-facility wording maps to M', function () {
+    var r = X.extract('같은 설비에서 견과류를 취급하고 있습니다.');
+    eq(statusOf(r, 'tree_nuts'), 'M');
+  });
+
+  test('Korean "함유될 수 있음" maps to M', function () {
+    var r = X.extract('참깨가 함유될 수 있습니다.');
+    eq(statusOf(r, 'sesame'), 'M');
+  });
+
+  test('Spanish and French supplier wording', function () {
+    var r = X.extract('Ingredientes: leche, trigo. Puede contener soja.');
+    eq(statusOf(r, 'milk'), 'C');
+    eq(statusOf(r, 'gluten'), 'C');
+    eq(statusOf(r, 'soybeans'), 'M');
+    var r2 = X.extract('Ingrédients: lait, blé. Peut contenir des œufs.');
+    eq(statusOf(r2, 'milk'), 'C');
+    eq(statusOf(r2, 'gluten'), 'C');
+    eq(statusOf(r2, 'eggs'), 'M');
+  });
+
+  test('Chinese supplier wording', function () {
+    var r = X.extract('配料：小麦粉、牛奶。可能含有花生。');
+    eq(statusOf(r, 'gluten'), 'C');
+    eq(statusOf(r, 'milk'), 'C');
+    eq(statusOf(r, 'peanuts'), 'M');
+  });
+
+  test('"shellfish" is flagged for both crustaceans and molluscs', function () {
+    var r = X.extract('Contains shellfish.');
+    eq(statusOf(r, 'crustaceans'), 'C');
+    eq(statusOf(r, 'molluscs'), 'C');
+  });
+
+  /* ============ 4. label parsing ============ */
+  group('Label statement parsing');
+
+  test('label statement reads C and M', function () {
+    var r = X.parseLabel('Allergens: wheat, milk, egg. May contain tree nuts.');
+    eq(r.declared.gluten, 'C');
+    eq(r.declared.milk, 'C');
+    eq(r.declared.eggs, 'C');
+    eq(r.declared.tree_nuts, 'M');
+    eq(r.declared.sesame, undefined);
+  });
+
+  test('US-style label reads the same groups', function () {
+    var r = X.parseLabel('Contains: milk, egg, soy, wheat, sesame.');
+    deepEq(keys(r.declared), ['eggs', 'gluten', 'milk', 'sesame', 'soybeans']);
+  });
+
+  /* ============ 5. roll-up ============ */
+  group('Product roll-up');
+
+  function mat(id, states) {
+    var o = { id: id, name: id, allergenStates: {} };
+    Object.keys(states || {}).forEach(function (k) { o.allergenStates[k] = { status: states[k], confirmed: states[k] !== 'CHECK' }; });
+    return o;
+  }
+
+  test('any Contains makes the product Contains', function () {
+    var byId = { m1: mat('m1', { milk: 'C' }), m2: mat('m2', { milk: 'N' }) };
+    var out = M.rollup({ materials: [{ materialId: 'm1' }, { materialId: 'm2' }] }, byId, ['milk']);
+    eq(out.milk.status, 'C');
+    eq(out.milk.drivers.length, 1);
+  });
+
+  test('May contain without Contains gives M', function () {
+    var byId = { m1: mat('m1', { milk: 'M' }), m2: mat('m2', { milk: 'N' }) };
+    var out = M.rollup({ materials: [{ materialId: 'm1' }, { materialId: 'm2' }] }, byId, ['milk']);
+    eq(out.milk.status, 'M');
+  });
+
+  test('unconfirmed material gives CHECK, not N', function () {
+    var byId = { m1: mat('m1', { milk: 'N' }), m2: mat('m2', {}) };
+    var out = M.rollup({ materials: [{ materialId: 'm1' }, { materialId: 'm2' }] }, byId, ['milk']);
+    eq(out.milk.status, 'CHECK');
+    eq(out.milk.unresolved.length, 1);
+    eq(out.milk.unresolved[0].name, 'm2');
+  });
+
+  test('all None gives None', function () {
+    var byId = { m1: mat('m1', { milk: 'N' }), m2: mat('m2', { milk: 'N' }) };
+    var out = M.rollup({ materials: [{ materialId: 'm1' }, { materialId: 'm2' }] }, byId, ['milk']);
+    eq(out.milk.status, 'N');
+  });
+
+  test('C beats M and CHECK at once', function () {
+    var byId = { m1: mat('m1', { milk: 'C' }), m2: mat('m2', { milk: 'M' }), m3: mat('m3', { milk: 'CHECK' }) };
+    var out = M.rollup({ materials: [{ materialId: 'm1' }, { materialId: 'm2' }, { materialId: 'm3' }] }, byId, ['milk']);
+    eq(out.milk.status, 'C');
+  });
+
+  test('empty recipe gives None for every allergen', function () {
+    var out = M.rollup({ materials: [] }, {}, ['milk', 'gluten']);
+    eq(out.milk.status, 'N');
+    eq(out.gluten.status, 'N');
+  });
+
+  test('a recipe pointing at a deleted material is CHECK', function () {
+    var out = M.rollup({ materials: [{ materialId: 'gone' }] }, {}, ['milk']);
+    eq(out.milk.status, 'CHECK');
+  });
+
+  /* ============ 6. spec age ============ */
+  group('Spec age and review cycle');
+
+  test('age in days', function () {
+    eq(M.daysSince('2026-11-02', '2026-12-17'), 45);
+  });
+
+  test('exactly at the review cycle is not stale', function () {
+    var a = M.specAge({ specDate: '2026-09-18', reviewDays: 90 }, '2026-12-17', 90);
+    eq(a.days, 90);
+    eq(a.stale, false);
+  });
+
+  test('one day past the review cycle is stale', function () {
+    var a = M.specAge({ specDate: '2026-09-17', reviewDays: 90 }, '2026-12-17', 90);
+    eq(a.days, 91);
+    eq(a.stale, true);
+  });
+
+  test('next review date handles month ends', function () {
+    eq(M.addDays('2026-12-15', 90), '2027-03-15');
+    eq(M.addDays('2026-01-31', 30), '2026-03-02');
+    eq(M.addDays('2026-02-28', 1), '2026-03-01');
+  });
+
+  test('material review cycle overrides the workspace default', function () {
+    var a = M.specAge({ specDate: '2026-06-01', reviewDays: 365 }, '2026-12-17', 90);
+    eq(a.stale, false);
+    eq(a.reviewDays, 365);
+  });
+
+  test('missing spec date cannot pass as fresh', function () {
+    var a = M.specAge({}, '2026-12-17', 90);
+    eq(a.missing, true);
+    eq(a.stale, false);
+    eq(a.nextReview, null);
+  });
+
+  /* ============ 7. label audit ============ */
+  group('Label audit');
+
+  var auditMaterials = {
+    soySauce: mat('soySauce', { gluten: 'C', soybeans: 'C', milk: 'N', sesame: 'M' }),
+    sugar: mat('sugar', { gluten: 'N', soybeans: 'N', milk: 'N', sesame: 'N' })
+  };
+  auditMaterials.soySauce.specDate = '2026-11-05';
+  auditMaterials.sugar.specDate = '2026-11-20';
+
+  function auditFor(labelStates, extra) {
+    var product = { id: 'p1', name: 'Teriyaki bites', sku: 'T-1', materials: [{ materialId: 'soySauce' }, { materialId: 'sugar' }] };
+    var ids = ['gluten', 'soybeans', 'milk', 'sesame'];
+    var computed = M.rollup(product, auditMaterials, ids);
+    return M.audit(Object.assign({
+      product: product, computed: computed, labelStates: labelStates,
+      materialsById: auditMaterials, allergenIds: ids, today: '2026-12-17', reviewDays: 90, preset: 'eu'
+    }, extra || {}));
+  }
+
+  test('missing Contains declaration is critical', function () {
+    var a = auditFor({ gluten: 'C' });
+    var f = a.findings.filter(function (x) { return x.kind === 'MISSING_CONTAINS'; });
+    eq(f.length, 1);
+    eq(f[0].allergenId, 'soybeans');
+    eq(f[0].severity, 'critical');
+    eq(a.verdict, 'critical');
+  });
+
+  test('missing may-contain advisory is high', function () {
+    var a = auditFor({ gluten: 'C', soybeans: 'C' });
+    var f = a.findings.filter(function (x) { return x.kind === 'MISSING_MAY_CONTAIN'; });
+    eq(f.length, 1);
+    eq(f[0].allergenId, 'sesame');
+    eq(f[0].severity, 'high');
+    eq(a.verdict, 'high');
+  });
+
+  test('label saying may-contain where record says contains is high', function () {
+    var a = auditFor({ gluten: 'C', soybeans: 'M', sesame: 'M' });
+    var f = a.findings.filter(function (x) { return x.kind === 'UNDER_STATED'; });
+    eq(f.length, 1);
+    eq(f[0].allergenId, 'soybeans');
+  });
+
+  test('over-declaration is low severity', function () {
+    var a = auditFor({ gluten: 'C', soybeans: 'C', sesame: 'M', milk: 'C' });
+    var f = a.findings.filter(function (x) { return x.kind === 'OVER_DECLARED'; });
+    eq(f.length, 1);
+    eq(f[0].allergenId, 'milk');
+    eq(f[0].severity, 'low');
+  });
+
+  test('clean label yields no findings and a clear verdict', function () {
+    var a = auditFor({ gluten: 'C', soybeans: 'C', sesame: 'M' });
+    eq(a.findings.length, 0);
+    eq(a.verdict, 'clear');
+    eq(a.counts.ok, 4); // nothing outstanding for any of the four
+  });
+
+  test('unconfirmed material blocks the audit', function () {
+    var mats = { soySauce: mat('soySauce', { gluten: 'C', soybeans: 'C', sesame: 'M' }) }; // milk unset -> CHECK
+    var product = { id: 'p1', name: 'x', materials: [{ materialId: 'soySauce' }] };
+    var ids = ['gluten', 'soybeans', 'sesame', 'milk'];
+    var computed = M.rollup(product, mats, ids);
+    var a = M.audit({
+      product: product, computed: computed, labelStates: { gluten: 'C', soybeans: 'C', sesame: 'M' },
+      materialsById: mats, allergenIds: ids, today: '2026-12-17', reviewDays: 90, preset: 'eu'
+    });
+    var f = a.findings.filter(function (x) { return x.kind === 'UNRESOLVED'; });
+    eq(f.length, 1);
+    eq(f[0].severity, 'medium');
+  });
+
+  test('stale spec produces a finding with the age', function () {
+    var mats = {
+      old: mat('old', { gluten: 'C' }),
+      new1: mat('new1', { gluten: 'N' })
+    };
+    mats.old.specDate = '2026-06-01';
+    mats.new1.specDate = '2026-11-30';
+    var product = { id: 'p', name: 'Bread', materials: [{ materialId: 'old' }, { materialId: 'new1' }] };
+    var ids = ['gluten'];
+    var computed = M.rollup(product, mats, ids);
+    var a = M.audit({
+      product: product, computed: computed, labelStates: { gluten: 'C' },
+      materialsById: mats, allergenIds: ids, today: '2026-12-17', reviewDays: 90, preset: 'eu'
+    });
+    var f = a.findings.filter(function (x) { return x.kind === 'STALE_SPEC'; });
+    eq(f.length, 1);
+    eq(f[0].material.days, 199);
+  });
+
+  test('spec without a date is reported separately', function () {
+    var mats = { nd: mat('nd', { gluten: 'C' }) };
+    var product = { id: 'p', name: 'Bread', materials: [{ materialId: 'nd' }] };
+    var computed = M.rollup(product, mats, ['gluten']);
+    var a = M.audit({
+      product: product, computed: computed, labelStates: { gluten: 'C' },
+      materialsById: mats, allergenIds: ['gluten'], today: '2026-12-17', reviewDays: 90, preset: 'eu'
+    });
+    eq(a.findings.filter(function (x) { return x.kind === 'NO_SPEC_DATE'; }).length, 1);
+  });
+
+  test('findings are ordered by severity', function () {
+    var a = auditFor({ milk: 'C' });
+    var order = a.findings.map(function (f) { return M.SEVERITY_ORDER[f.severity]; });
+    for (var i = 1; i < order.length; i++) assert(order[i - 1] <= order[i], 'findings must be sorted by severity');
+  });
+
+  /* ============ 8. exports ============ */
+  group('Exports');
+
+  test('CSV quotes commas and quotes', function () {
+    var csv = M.toCsv([['a,b', 'say "hi"', 'plain']]);
+    eq(csv, '"a,b","say ""hi""",plain');
+  });
+
+  test('matrix CSV has a header per allergen and a legend', function () {
+    var mats = { m1: mat('m1', { gluten: 'C', milk: 'N' }) };
+    mats.m1.name = 'Flour';
+    var csv = M.matrixCsv({
+      products: [{ name: 'Loaf', sku: 'L1', materials: [{ materialId: 'm1' }] }],
+      allergenIds: ['gluten', 'milk'], materialsById: mats, today: '2026-12-17', preset: 'eu'
+    });
+    var lines = csv.split('\r\n');
+    assert(lines[0].indexOf('Product,SKU') === 0, 'header starts with Product,SKU');
+    assert(lines[0].indexOf('Cereals containing gluten') !== -1, 'EU naming in header');
+    assert(lines[1].indexOf('Loaf,L1,C,N') === 0, 'row values: ' + lines[1]);
+    assert(csv.indexOf('Legend') !== -1, 'legend present');
+  });
+
+  test('material CSV lists only non-None allergens plus evidence', function () {
+    var m1 = mat('m1', { gluten: 'C', milk: 'N' });
+    m1.name = 'Flour'; m1.supplier = 'Mill'; m1.specDate = '2026-12-01';
+    m1.evidence = { gluten: [{ text: 'Contains wheat.' }] };
+    var csv = M.materialCsv({ materials: [m1], allergenIds: ['gluten', 'milk'], today: '2026-12-17', preset: 'eu' });
+    assert(csv.indexOf('Contains wheat.') !== -1, 'evidence column filled');
+    eq(csv.split('\r\n').length, 2);
+  });
+
+  test('XLSX writer produces a ZIP with the required parts', function () {
+    var bytes = XLSX.build([{ name: 'Matrix', rows: [['Product', 'Milk'], ['Loaf', 'N']] }]);
+    eq(bytes[0], 0x50); eq(bytes[1], 0x4B); // "PK"
+    var latin = '';
+    for (var i = 0; i < bytes.length; i++) latin += String.fromCharCode(bytes[i]);
+    assert(latin.indexOf('xl/workbook.xml') !== -1, 'workbook part');
+    assert(latin.indexOf('xl/worksheets/sheet1.xml') !== -1, 'sheet part');
+    assert(latin.indexOf('[Content_Types].xml') !== -1, 'content types');
+    assert(latin.indexOf('Matrix') !== -1, 'sheet name');
+  });
+
+  test('CRC32 matches the known value for "hello"', function () {
+    var b = new TextEncoder().encode('hello');
+    eq(XLSX.crc32(b), 0x3610a686);
+  });
+
+  test('sheet XML escapes dangerous characters', function () {
+    var xml = XLSX.sheetXml([['<a & b>']]);
+    assert(xml.indexOf('&lt;a &amp; b&gt;') !== -1, 'escaped: ' + xml);
+  });
+
+  /* ============ 9. sample data integrity ============ */
+  group('Sample dataset');
+
+  test('every product references an existing material', function () {
+    var ids = {};
+    AL.SAMPLE.materials.forEach(function (m) { ids[m.id] = true; });
+    AL.SAMPLE.products.forEach(function (p) {
+      p.materials.forEach(function (i) { assert(ids[i.materialId], p.name + ' references missing ' + i.materialId); });
+    });
+  });
+
+  test('byId lookup finds every sample material', function () {
+    var byId = {};
+    AL.SAMPLE.materials.forEach(function (m) { byId[m.id] = m; });
+    var ids = A.idsForPreset('eu');
+    var cookies = AL.SAMPLE.products.filter(function (p) { return p.id === 'prd_cookies'; })[0];
+    var computed = M.rollup(cookies, byId, ids);
+    eq(computed.gluten.status, 'C');
+    eq(computed.milk.status, 'C');
+    eq(computed.eggs.status, 'C');
+    eq(computed.soybeans.status, 'C');
+    eq(computed.tree_nuts.status, 'M');
+    eq(computed.peanuts.status, 'M');
+    eq(computed.fish.status, 'N');
+  });
+
+  test('the cookie label is missing the soy declaration (demo scenario)', function () {
+    var byId = {};
+    AL.SAMPLE.materials.forEach(function (m) { byId[m.id] = m; });
+    var ids = A.idsForPreset('eu');
+    var p = AL.SAMPLE.products.filter(function (x) { return x.id === 'prd_cookies'; })[0];
+    var computed = M.rollup(p, byId, ids);
+    var a = M.audit({
+      product: p, computed: computed, labelStates: p.labelStates, materialsById: byId,
+      allergenIds: ids, today: '2026-12-17', reviewDays: 90, preset: 'eu'
+    });
+    var missing = a.findings.filter(function (f) { return f.kind === 'MISSING_CONTAINS'; });
+    eq(missing.length, 1);
+    eq(missing[0].allergenId, 'soybeans');
+  });
+
+  test('the sourdough label is clean apart from nothing', function () {
+    var byId = {};
+    AL.SAMPLE.materials.forEach(function (m) { byId[m.id] = m; });
+    var ids = A.idsForPreset('eu');
+    var p = AL.SAMPLE.products.filter(function (x) { return x.id === 'prd_sourdough'; })[0];
+    var computed = M.rollup(p, byId, ids);
+    var a = M.audit({
+      product: p, computed: computed, labelStates: p.labelStates, materialsById: byId,
+      allergenIds: ids, today: '2026-12-17', reviewDays: 90, preset: 'eu'
+    });
+    eq(a.verdict, 'clear');
+  });
+
+  test('the crackers product carries unresolved allergens', function () {
+    var byId = {};
+    AL.SAMPLE.materials.forEach(function (m) { byId[m.id] = m; });
+    var ids = A.idsForPreset('eu');
+    var p = AL.SAMPLE.products.filter(function (x) { return x.id === 'prd_crackers'; })[0];
+    var computed = M.rollup(p, byId, ids);
+    eq(computed.celery.status, 'CHECK');
+    assert(computed.celery.unresolved.length === 1, 'one unresolved driver');
+  });
+
+  test('sample butter spec is stale on the demo date', function () {
+    var butter = AL.SAMPLE.materials.filter(function (m) { return m.id === 'mat_butter'; })[0];
+    var age = M.specAge(butter, '2026-12-17', 90);
+    eq(age.stale, true);
+    eq(age.days, 124);
+  });
+
+  test('re-extracting the sample soy-free salt text finds nothing', function () {
+    var salt = AL.SAMPLE.materials.filter(function (m) { return m.id === 'mat_salt'; })[0];
+    var r = X.extract(salt.rawText);
+    eq(keys(r.hits).length, 0);
+    assert(r.freeFrom.length > 0, 'free-from claims recorded');
+  });
+
+  test('the smoke flavouring spec is honestly unknown', function () {
+    var smoke = AL.SAMPLE.materials.filter(function (m) { return m.id === 'mat_smoke'; })[0];
+    Object.keys(smoke.allergenStates).forEach(function (id) {
+      eq(smoke.allergenStates[id].status, 'CHECK');
+    });
+  });
+
+  /* ============ 10. storage ============ */
+  group('Storage layer');
+
+  var storageChecks = [];
+
+  function asyncTest(name, fn) {
+    var entry = { group: currentGroup, name: name, ok: false, error: null, ms: 0, async: true };
+    results.push(entry);
+    var t0 = (window.performance || Date).now();
+    return fn().then(function () {
+      entry.ok = true;
+    }).catch(function (err) {
+      entry.error = err && err.message ? err.message : String(err);
+    }).then(function () {
+      entry.ms = Math.round(((window.performance || Date).now() - t0) * 100) / 100;
+    });
+  }
+
+  test('storage reports its mode', function () {
+    assert(typeof S._isMemoryFallback() === 'boolean', 'fallback flag');
+  });
+
+  /* ============ run ============ */
+  var started = Date.now();
+
+  var chain = Promise.resolve()
+    .then(function () {
+      return asyncTest('round-trips a material through IndexedDB', function () {
+        var id = 'mat_test_' + Date.now();
+        return S.put('materials', { id: id, name: 'Test soy', allergenStates: { soybeans: { status: 'C', confirmed: true } } })
+          .then(function () { return S.get('materials', id); })
+          .then(function (row) {
+            assert(row, 'row returned');
+            eq(row.name, 'Test soy');
+            eq(row.allergenStates.soybeans.status, 'C');
+            return S.del('materials', id);
+          })
+          .then(function () { return S.get('materials', id); })
+          .then(function (row) { eq(row, null, 'deleted row is gone'); });
+      });
+    })
+    .then(function () {
+      return asyncTest('backup export / import round-trip', function () {
+        var stamp = Date.now();
+        return S.clearAll()
+          .then(function () { return S.put('materials', { id: 'm_' + stamp, name: 'Salt', allergenStates: {} }); })
+          .then(function () { return S.put('products', { id: 'p_' + stamp, name: 'Crackers', materials: [] }); })
+          .then(function () { return S.saveSettings({ workspace: 'Test WS', plan: 'free', preset: 'us', reviewDays: 60 }); })
+          .then(function () { return S.exportAll(); })
+          .then(function (payload) {
+            eq(payload.format, 'allergenledger-backup');
+            eq(payload.materials.length, 1);
+            eq(payload.products.length, 1);
+            eq(payload.settings.workspace, 'Test WS');
+            return S.clearAll().then(function () { return S.importAll(payload); });
+          })
+          .then(function (res) {
+            eq(res.materials, 1);
+            return Promise.all([S.all('materials'), S.getSettings()]);
+          })
+          .then(function (r) {
+            eq(r[0].length, 1);
+            eq(r[0][0].name, 'Salt');
+            eq(r[1].preset, 'us');
+            return S.clearAll();
+          });
+      });
+    })
+    .then(function () {
+      return asyncTest('rejects a foreign JSON file', function () {
+        return S.importAll({ hello: 'world' }).then(function () {
+          fail('should have rejected');
+        }, function (err) {
+          assert(err.message.indexOf('Not an AllergenLedger backup') === 0, 'error message: ' + err.message);
+        });
+      });
+    })
+    .then(function () {
+      // restore the demo data so the app still has a workspace after tests
+      return S.clearAll()
+        .then(function () { return S.putAll('materials', JSON.parse(JSON.stringify(AL.SAMPLE.materials))); })
+        .then(function () { return S.putAll('products', JSON.parse(JSON.stringify(AL.SAMPLE.products))); })
+        .then(function () { return S.saveSettings(JSON.parse(JSON.stringify(AL.SAMPLE.settings))); });
+    })
+    .catch(function (err) {
+      results.push({ group: 'Runner', name: 'suite setup', ok: false, error: err.message, ms: 0 });
+    })
+    .then(function () { render(); });
+
+  function render() {
+    var passed = results.filter(function (r) { return r.ok; }).length;
+    var failed = results.length - passed;
+    var summary = document.getElementById('summary');
+    summary.className = 'summary ' + (failed ? 'fail' : 'pass');
+    summary.innerHTML = '<b>' + passed + '/' + results.length + '</b><span>' + (failed ? failed + ' failed' : 'all tests passed') +
+      '</span><span class="spacer" style="margin-left:auto"></span><span class="small muted">' + (Date.now() - started) + ' ms</span>';
+
+    var html = '';
+    var lastGroup = null;
+    results.forEach(function (r) {
+      if (r.group !== lastGroup) {
+        html += '<div class="group">' + r.group + '</div>';
+        lastGroup = r.group;
+      }
+      html += '<div class="' + (r.ok ? 'ok' : 'no') + '" style="padding:3px 0;border-bottom:1px solid var(--line);font-size:.88rem">' +
+        (r.ok ? '✓' : '✗') + ' ' + escapeHtml(r.name) +
+        (r.ok ? '' : '<div class="small" style="color:var(--red)">' + escapeHtml(r.error || '') + '</div>') + '</div>';
+    });
+    document.getElementById('results').innerHTML = html;
+
+    window.TEST_RESULTS = {
+      total: results.length,
+      passed: passed,
+      failed: failed,
+      ok: failed === 0,
+      results: results
+    };
+    document.title = (failed ? 'FAIL ' : 'PASS ') + passed + '/' + results.length + ' — AllergenLedger tests';
+    var data = document.createElement('pre');
+    data.id = 'test-json';
+    data.style.display = 'none';
+    data.textContent = JSON.stringify(window.TEST_RESULTS);
+    document.body.appendChild(data);
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+})();
