@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help &amp; FAQ — AllergenLedger</title>
+<meta name="description" content="AllergenLedger help centre: a 15-minute onboarding checklist, answers on local-first data, the four allergen states, PDF extraction limits, plans and pricing, and what to do when a supplier declaration is missing.">
+<link rel="canonical" href="https://haha4749-pixel.github.io/allergen-ledger/help.html">
+<meta property="og:title" content="Help &amp; FAQ — AllergenLedger">
+<meta property="og:description" content="Getting started, data and privacy, allergen lists, PDF limits, plans and troubleshooting — the short answers for the preview build.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://haha4749-pixel.github.io/allergen-ledger/help.html">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/guides.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d6b4f'/%3E%3Ctext x='16' y='21' font-family='Arial' font-size='13' font-weight='bold' fill='white' text-anchor='middle'%3EAL%3C/text%3E%3C/svg%3E">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","name":"AllergenLedger help centre","url":"https://haha4749-pixel.github.io/allergen-ledger/help.html","isPartOf":{"@type":"WebSite","name":"AllergenLedger","url":"https://haha4749-pixel.github.io/allergen-ledger/"}}
+</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html"><span class="brand-mark">AL</span> AllergenLedger</a>
+    <div class="nav-links">
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#features">Features</a>
+      <a href="index.html#pricing">Pricing</a>
+      <a href="guides/index.html">Guides</a>
+      <a href="help.html">Help</a>
+    </div>
+    <div class="nav-cta"><a class="btn btn-sm" href="app.html?sample=1">Open the demo</a></div>
+  </div>
+</nav>
+
+<main class="wrap doc-wrap doc">
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">AllergenLedger</a><span class="sep">/</span><span>Help</span></nav>
+
+  <div class="guide-head">
+    <div class="eyebrow">Help centre</div>
+    <h1>Answers for the preview build</h1>
+    <p class="guide-lead">What this build does, what it deliberately does not do, and the shortest path from a supplier spec to a product matrix you can show someone. If you only read one section, read the onboarding checklist.</p>
+    <div class="guide-meta"><span>Updated 17 December 2026</span><span>Preview build</span><span>Decision support, not legal advice</span></div>
+  </div>
+
+  <div class="callout"><b>Decision support, not legal advice.</b> AllergenLedger keeps records. It does not decide whether a product is compliant, and it cannot sign off label wording. Confirm the current rules for each market you sell in.</div>
+
+  <div class="toc">
+    <div class="eyebrow">On this page</div>
+    <ol>
+      <li><a href="#start">Set up your register in 15 minutes</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="#data">Data, backup and privacy</a></li>
+      <li><a href="#limits">Known limits</a></li>
+      <li><a href="#plans">Free, Pro and preview pricing</a></li>
+      <li><a href="#template">Free Excel template</a></li>
+      <li><a href="#trouble">When something is missing or wrong</a></li>
+    </ol>
+  </div>
+
+  <h2 id="start">Set up your register in 15 minutes</h2>
+  <ol>
+    <li><b>Add your first ingredient</b> — name it exactly as invoiced, with the supplier and the specification issue date.</li>
+    <li><b>Set each allergen</b> to Contains, May contain, None or Check (unknown). Leave nothing blank: a blank reads as &ldquo;not present&rdquo; to the next person, while Check says &ldquo;not yet answered&rdquo;.</li>
+    <li><b>Attach the evidence</b> — paste the supplier's sentence, and keep the document name or reference and date behind each status.</li>
+    <li><b>Build your first product</b> from its ingredients. The product matrix rolls up automatically, with Contains taking precedence over May contain.</li>
+    <li><b>Set a review date.</b> Declarations older than the review cycle (90 days by default) are flagged so nothing quietly expires.</li>
+  </ol>
+  <p><b>Tip:</b> start with your five highest-volume ingredients. A partial register you trust beats a complete one you don't.</p>
+
+  <h2 id="faq">FAQ</h2>
+
+  <details class="faq" open>
+    <summary>Where is my data stored?</summary>
+    <p>AllergenLedger is local-first: your register lives in this browser's storage on your device. There is no account and nothing is uploaded to a server. That also means clearing browser data can remove it, so export the JSON backup regularly and keep it with your other QA records.</p>
+  </details>
+
+  <details class="faq">
+    <summary>Which allergens does it track?</summary>
+    <p>The union of the EU 14 and the US 9 major allergens — 15 columns in total — so one register can produce an EU view, a US view, or both. Sesame is on both lists. The US view displays the gluten group as Wheat, because the two rules group cereals differently.</p>
+  </details>
+
+  <details class="faq">
+    <summary>What do the four statuses mean?</summary>
+    <p><b>Contains</b>: intentionally present in the ingredient. <b>May contain</b>: possible cross-contact, for example shared lines at the supplier. <b>None</b>: the supplier has declared it absent, or a named person has confirmed it. <b>Check</b>: not yet asked or not yet answered. Check is shown, never hidden, because a blank cell gets misread as &ldquo;none&rdquo;.</p>
+  </details>
+
+  <details class="faq">
+    <summary>Can it read my supplier specification PDFs?</summary>
+    <p>It extracts text from text-based PDFs in your browser — no upload. Scanned or image-only PDFs won't extract, because there is no OCR in this build; paste the relevant sentence manually for those. Always check extracted text against the original before relying on it, and confirm every proposed allergen yourself — the extractor proposes, it does not decide.</p>
+  </details>
+
+  <details class="faq">
+    <summary>Does it decide what goes on my label?</summary>
+    <p>No. AllergenLedger is a record-keeping tool, not regulatory advice. It keeps the evidence behind each status so you can answer &ldquo;how do we know?&rdquo;. What a label must say is set by the rules of each market you sell in and remains your QA function's call.</p>
+  </details>
+
+  <details class="faq">
+    <summary>What happens when a supplier changes a specification?</summary>
+    <p>Update the ingredient once; every product using it inherits the change. Record the new specification date and the evidence sentence, and re-check any label already printed from the old declaration. Our guide on <a href="guides/supplier-allergen-change-notification.html">supplier change notification</a> sets out the routine around that.</p>
+  </details>
+
+  <details class="faq">
+    <summary>How often should I re-confirm declarations?</summary>
+    <p>At least quarterly for active ingredients, and immediately when a supplier notifies a change. The register flags declarations past the review cycle to make the routine visible rather than remembered. See <a href="guides/recheck-supplier-allergen-declarations.html">how often to re-check declarations</a>.</p>
+  </details>
+
+  <details class="faq">
+    <summary>What is the difference between Free and Pro?</summary>
+    <p>Free covers 10 materials and 1 product — enough to run the workflow end to end on one product. Pro is planned at 300 materials and 30 products. Pro pricing ($19/month or $149/year) is what we intend to charge at launch; checkout is not connected in this preview build, so nothing is charged.</p>
+  </details>
+
+  <details class="faq">
+    <summary>Can I share the register with a co-packer or consultant?</summary>
+    <p>Export the matrix (CSV or XLSX) or the printable audit report and send that. There are no shared accounts or multi-user workspaces in the current version.</p>
+  </details>
+
+  <details class="faq">
+    <summary>I found a status I can't support with evidence. What now?</summary>
+    <p>Set it to Check and request an item-by-item declaration from the supplier. An honest Check you can close is safer than a confident status you cannot defend — and it is the difference our <a href="guides/allergen-audit-trail.html">audit trail guide</a> is built around.</p>
+  </details>
+
+  <h2 id="data">Data, backup and privacy</h2>
+  <ul>
+    <li><b>Nothing leaves the device.</b> The page, the parser and the PDF reader all run in your browser; there is no backend and no analytics.</li>
+    <li><b>Back up deliberately.</b> Settings → Backup exports one JSON file with materials, products and settings. Restore is the same screen. Export after each quarterly review and keep the file with your QA records.</li>
+    <li><b>Clearing browser data deletes the register.</b> There is no server copy to restore from — only a backup you exported yourself.</li>
+    <li><b>Demo data is invented.</b> The sample workspace uses fictional suppliers, specs and labels; nothing in it comes from a real company.</li>
+  </ul>
+
+  <h2 id="limits">Known limits</h2>
+  <ul>
+    <li>No OCR: image-only PDFs are not read.</li>
+    <li>No cloud sync, no shared workspaces, no multi-user accounts.</li>
+    <li>Detection is rule-based on a dictionary of EU 14 / US 9 terms across several languages. It proposes candidates and never confirms them.</li>
+    <li>It does not calculate nutrition, costs or shelf life, and it does not print artwork.</li>
+    <li>It does not tell you what your label must say in any market.</li>
+  </ul>
+
+  <h2 id="plans">Free, Pro and preview pricing</h2>
+  <p>The preview build is free to use and limited to 10 materials and 1 product. Planned at launch: Pro at $19/month or $149/year (300 materials, 30 products), Consultant at $49/month for QA freelancers, and a one-off Lite licence. Prices are intent, not an offer — checkout is not connected here and no card details are collected. The <a href="index.html#pricing">pricing section</a> lists what each plan includes.</p>
+
+  <h2 id="template">Free Excel template</h2>
+  <p>If you would rather keep the register in a spreadsheet, the same structure is available as a free six-sheet workbook: ingredient register, product mapping, automatic roll-up, print matrix and a supplier request list, on the EU 14 + US 9 union with the four states and a 90-day declaration flag.</p>
+  <p><a class="btn" href="assets/downloads/allergen-matrix-template-v1.xlsx" download>Download the Excel template (XLSX)</a> &nbsp; <a href="guides/allergen-matrix-template.html">Read the guide first</a></p>
+
+  <h2 id="trouble">When something is missing or wrong</h2>
+  <ul>
+    <li><b>A status changed but the label didn't.</b> Update the material, then re-run the label check on every product using it — the product view lists which materials drove each allergen.</li>
+    <li><b>A spec PDF won't extract.</b> It is probably a scan. Paste the allergen sentence manually and note the document name and date; the evidence trail works the same.</li>
+    <li><b>An allergen is not flagged although the spec mentions it.</b> The dictionary is deliberately conservative and misses phrasings. Set the status yourself and, if you can, keep the sentence — the record is human-confirmed by design.</li>
+    <li><b>You need to answer a customer questionnaire today.</b> Product view → print or export. Send that page; it carries the four states and the evidence, and it is faster to defend than a paragraph written from memory.</li>
+  </ul>
+
+  <div class="cta-card">
+    <h2>Try the workflow on invented data</h2>
+    <p>Three products, seven fictional materials and one deliberately missing soy declaration. No account, nothing uploaded.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="app.html?sample=1">Open the sample workspace</a>
+      <a class="btn btn-outline" href="guides/index.html">Browse the guides</a>
+    </div>
+  </div>
+
+  <p class="doc-foot">AllergenLedger — decision-support tool, not legal advice. Help updated 17 December 2026. <a href="guides/index.html">All guides</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="index.html">Home</a></p>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="index.html" style="color:#fff"><span class="brand-mark">AL</span> AllergenLedger</a>
+        <p class="small" style="color:#90a89d;margin-top:12px;max-width:34ch">Local-first allergen records, matrices and label audits for small food businesses. Decision-support tool, not legal advice.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="app.html?sample=1">Demo workspace</a></li>
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="index.html#pricing">Pricing</a></li>
+          <li><a href="guides/index.html">Guides</a></li>
+          <li><a href="help.html">Help &amp; FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Trust</h4>
+        <ul>
+          <li><a href="privacy.html">Privacy</a></li>
+          <li><a href="terms.html">Terms</a></li>
+          <li><a href="methodology.html">Methodology</a></li>
+          <li><a href="methodology.html#limits">Known limits</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Downloads</h4>
+        <ul>
+          <li><a href="assets/downloads/allergen-matrix-template-v1.xlsx" download>Excel matrix template</a></li>
+          <li><a href="index.html#faq">Common questions</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 AllergenLedger (preview build)</span>
+      <span class="spacer"></span>
+      <span>EU 14 · US 9 · no upload · no account</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

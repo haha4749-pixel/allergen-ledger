@@ -339,10 +339,16 @@ def run():
             "may-contain-vs-contains.html",
             "recheck-supplier-allergen-declarations.html",
             "allergen-spreadsheet-limits.html",
+            "supplier-allergen-change-notification.html",
+            "shared-lines-cross-contact-records.html",
+            "sesame-major-allergen.html",
+            "pre-print-allergen-label-check.html",
+            "co-packer-allergen-questionnaire.html",
+            "allergen-audit-trail.html",
         ]
         page.goto(BASE + "guides/index.html", wait_until="load")
         cards = page.locator("a.guide-card").count()
-        check("guides index renders with six guide cards", cards == 6, f"{cards} cards")
+        check("guides index renders with twelve guide cards", cards == 12, f"{cards} cards")
         check("every guide is linked from the guides index",
               all(page.locator(f'a.guide-card[href="{s}"]').count() == 1 for s in GUIDE_SLUGS))
         for slug in GUIDE_SLUGS:
@@ -356,10 +362,39 @@ def run():
             check(f"guide {slug} has a canonical URL",
                   page.locator('link[rel="canonical"]').count() == 1)
 
+        # ---------- 8c. help centre + template download ----------
+        page.goto(BASE + "help.html", wait_until="load")
+        page.evaluate("document.querySelectorAll('details').forEach(function (d) { d.open = true; })")
+        help_body = page.inner_text("main")
+        check("help centre renders with the FAQ", page.locator("details.faq").count() >= 10 and "not legal advice" in help_body.lower(),
+              f"{page.locator('details.faq').count()} faq items")
+        check("help centre states the real plan limits", "300 materials and 30 products" in help_body, "")
+        page.goto(BASE + "guides/index.html", wait_until="load")
+        check("guides index links the template download",
+              page.locator('a[href="../assets/downloads/allergen-matrix-template-v1.xlsx"]').count() >= 1)
+        tpl = os.path.join(SITE, "assets", "downloads", "allergen-matrix-template-v1.xlsx")
+        tpl_ok, tpl_detail = False, "file missing"
+        if os.path.exists(tpl):
+            try:
+                import openpyxl
+                twb = openpyxl.load_workbook(tpl)
+                sheets = twb.sheetnames
+                reg = twb["Ingredient Register"]
+                headers = [reg.cell(1, c).value for c in range(10, 25)]
+                dv = [str(d.formula1) for d in reg.data_validations.dataValidation]
+                tpl_ok = (sheets == ["README", "Ingredient Register", "Product Mapping", "Product Roll-up", "Print Matrix", "Supplier Request"]
+                          and len(headers) == 15 and "Cereals containing gluten (EU)" in headers and "Sesame" in headers
+                          and headers.count("Crustaceans") == 1
+                          and any("Contains" in d and "Unknown" in d for d in dv))
+                tpl_detail = f"{sheets}, {len(headers)} allergen columns"
+            except Exception as exc:  # noqa: BLE001
+                tpl_detail = repr(exc)
+        check("downloaded template is the six-sheet EU14+US9 workbook with the four-state dropdown", tpl_ok, tpl_detail)
+
         # every internal link and asset on every public page resolves
         import urllib.request
         from urllib.parse import urljoin, urlparse
-        PUBLIC = ["index.html", "app.html", "privacy.html", "terms.html", "methodology.html",
+        PUBLIC = ["index.html", "app.html", "help.html", "privacy.html", "terms.html", "methodology.html",
                   "guides/index.html"] + ["guides/" + s for s in GUIDE_SLUGS]
         broken = []
         seen = set()
@@ -401,7 +436,7 @@ def run():
                 f = os.path.join(SITE, "index.html") if r in ("", "guides/") else os.path.join(SITE, r)
                 if not os.path.exists(f):
                     missing_files.append(r)
-            expected = {"", "app.html", "methodology.html", "privacy.html", "terms.html", "guides/"} | {"guides/" + s for s in GUIDE_SLUGS}
+            expected = {"", "app.html", "help.html", "methodology.html", "privacy.html", "terms.html", "guides/"} | {"guides/" + s for s in GUIDE_SLUGS}
             sm_ok = not missing_files and expected.issubset(set(rels))
             sm_detail = f"{len(locs)} urls, missing files: {missing_files}"
         check("sitemap.xml covers every page and every target exists", sm_ok, sm_detail)
