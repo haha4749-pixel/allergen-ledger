@@ -1104,8 +1104,8 @@
 
   function showLimitModal(kind, limit) {
     openModal('<div class="modal-head"><h2>Free plan limit reached</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="closeModal">✕</button></div>' +
-      '<div class="modal-body"><p>The Free plan keeps up to <b>' + limit + ' ' + esc(kind) + '</b>. Pro removes that limit (300 materials, 30 products) and adds XLSX export and label auditing.</p>' +
-      '<p class="small muted">Payments are not connected in this preview build.</p></div>' +
+      '<div class="modal-body"><p>The Free plan keeps up to <b>' + limit + ' ' + esc(kind) + '</b>. Every feature — label audit, XLSX and CSV export, the print audit report — works on the Free plan inside that limit.</p>' +
+      '<p class="small muted">Pro is planned to raise the limit to 300 materials and 30 products. It is not on sale in this preview build and payments are not connected.</p></div>' +
       '<div class="modal-foot"><span class="spacer"></span><button class="btn" data-act="closeModal">Not now</button>' +
       '<button class="btn btn-primary" data-act="showPricing">See plans</button></div>');
   }
