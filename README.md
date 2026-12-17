@@ -54,7 +54,7 @@ cd work && python3 -m http.server 8000
 
 ```
 python3 tools/run_tests.py     →  69/69 통과 (추출·롤업·라벨 대조·경과일·CSV·XLSX·IndexedDB)
-python3 tools/verify.py        →  114/114 통과 (가이드 15페이지·법적 페이지 4장·전체 내부 링크·sitemap·JS 오류 0건 포함)
+python3 tools/verify.py        →  116/116 통과 (가이드 15페이지·법적 페이지 4장·전체 내부 링크·sitemap·JS 오류 0건·og 카드 포함)
 ```
 
 `tools/verify.py`가 실제로 확인하는 것:
