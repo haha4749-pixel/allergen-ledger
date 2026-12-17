@@ -34,7 +34,7 @@ assets/js/landing.js     랜딩 인터랙션(가격 토글·얼리액세스 모�
 assets/vendor/           PDF.js 3.11.174 (오프라인 로컬 번들, Apache-2.0)
 tests.html + tests.js    브라우저에서 실행되는 자동 테스트 69건
 tools/run_tests.py       테스트 러너(로컬 서버 + 헤드리스 Chromium)
-tools/verify.py          E2E 검증 37항목(렌더링·플로우·내보내기·인쇄 PDF·모바일)
+tools/verify.py          E2E 검증 88항목(렌더링·플로우·내보내기·인쇄 PDF·모바일)
 qa/                      검증 산출물(스크린샷·CSV·XLSX·백업·감사 PDF·결과 JSON)
 ```
 
@@ -53,7 +53,7 @@ cd work && python3 -m http.server 8000
 
 ```
 python3 tools/run_tests.py     →  69/69 통과 (추출·롤업·라벨 대조·경과일·CSV·XLSX·IndexedDB)
-python3 tools/verify.py        →  66/66 통과 (가이드 7페이지·전체 내부 링크·sitemap·JS 오류 0건 포함)
+python3 tools/verify.py        →  88/88 통과 (가이드 7페이지·전체 내부 링크·sitemap·JS 오류 0건 포함)
 ```
 
 `tools/verify.py`가 실제로 확인하는 것:
