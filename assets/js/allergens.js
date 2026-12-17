@@ -13,7 +13,7 @@
       id: 'gluten',
       name: 'Cereals containing gluten',
       short: 'Gluten',
-      us: { id: 'wheat', name: 'Wheat' },
+      us: { id: 'wheat', name: 'Wheat', short: 'Wheat' },
       terms: [
         'gluten', 'wheat', 'wheat flour', 'wholemeal wheat', 'rye', 'barley', 'oats', 'spelt',
         'kamut', 'semolina', 'durum', 'triticale', 'bulgur', 'couscous', 'malt extract',

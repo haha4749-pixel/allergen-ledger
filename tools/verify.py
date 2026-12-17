@@ -231,6 +231,18 @@ def run():
         page.screenshot(path=os.path.join(QA, "10-matrix.png"))
         page.screenshot(path=os.path.join(QA, "10b-matrix-full.png"), full_page=True)
 
+        # US 9 view must name the wheat column the way US labels do, not "Gluten"
+        page.select_option('select[data-set="settings.preset"]', "us")
+        page.wait_for_timeout(300)
+        us_cols = page.inner_text("table.matrix thead")
+        check("US 9 view labels the wheat column as Wheat",
+              "wheat" in us_cols.lower() and "gluten" not in us_cols.lower(), us_cols.replace("\n", " | "))
+        check("US 9 view has nine allergen columns",
+              page.locator("table.matrix thead th.col-allergen").count() == 9,
+              str(page.locator("table.matrix thead th.col-allergen").count()))
+        page.select_option('select[data-set="settings.preset"]', "eu")
+        page.wait_for_timeout(300)
+
         with page.expect_download() as dl:
             page.click('[data-act="exportMatrixCsv"]')
         csv_path = os.path.join(QA, "allergen-matrix.csv")

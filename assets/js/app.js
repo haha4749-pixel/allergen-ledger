@@ -1050,7 +1050,9 @@
       (state.products.length ? '<div class="card" style="overflow:hidden"><div class="table-wrap" style="border:0;border-radius:0"><table class="data matrix"><thead><tr>' +
         '<th class="row-head">Product</th>' +
         ids.map(function (aid) {
-          return '<th class="col-allergen" title="' + esc(A.displayName(aid, preset())) + '"><div class="colname">' + esc((A.get(aid) || {}).short || aid) + '</div></th>';
+          var a = A.get(aid) || {};
+          var colName = (preset() === 'us' && a.us && a.us.short) ? a.us.short : (a.short || aid);
+          return '<th class="col-allergen" title="' + esc(A.displayName(aid, preset())) + '"><div class="colname">' + esc(colName) + '</div></th>';
         }).join('') +
         '</tr></thead><tbody>' + rows + '</tbody></table></div></div>'
         : '<div class="empty"><h3>No products to show</h3><button class="btn btn-primary" data-act="openProductModal">Create a product</button></div>');
