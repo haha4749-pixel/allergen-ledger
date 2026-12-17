@@ -357,10 +357,13 @@ def run():
             "pre-print-allergen-label-check.html",
             "co-packer-allergen-questionnaire.html",
             "allergen-audit-trail.html",
+            "supplier-allergen-questionnaire-template.html",
+            "allergen-declaration-template.html",
+            "allergen-risk-assessment-template.html",
         ]
         page.goto(BASE + "guides/index.html", wait_until="load")
         cards = page.locator("a.guide-card").count()
-        check("guides index renders with twelve guide cards", cards == 12, f"{cards} cards")
+        check("guides index renders with fifteen guide cards", cards == 15, f"{cards} cards")
         check("every guide is linked from the guides index",
               all(page.locator(f'a.guide-card[href="{s}"]').count() == 1 for s in GUIDE_SLUGS))
         for slug in GUIDE_SLUGS:
@@ -394,14 +397,22 @@ def run():
                 reg = twb["Ingredient Register"]
                 headers = [reg.cell(1, c).value for c in range(10, 25)]
                 dv = [str(d.formula1) for d in reg.data_validations.dataValidation]
-                tpl_ok = (sheets == ["README", "Ingredient Register", "Product Mapping", "Product Roll-up", "Print Matrix", "Supplier Request"]
+                log = twb["Declaration Log"]
+                log_headers = [log.cell(1, c).value for c in range(1, 14)]
+                log_dv = [str(d.formula1) for d in log.data_validations.dataValidation]
+                log_formulas = [log.cell(r, 7).value for r in range(2, 62)]
+                tpl_ok = (sheets == ["README", "Ingredient Register", "Product Mapping", "Product Roll-up", "Print Matrix", "Supplier Request", "Declaration Log"]
                           and len(headers) == 15 and "Cereals containing gluten (EU)" in headers and "Sesame" in headers
                           and headers.count("Crustaceans") == 1
-                          and any("Contains" in d and "Unknown" in d for d in dv))
+                          and any("Contains" in d and "Unknown" in d for d in dv)
+                          and log_headers[0] == "Declaration received" and log_headers[6] == "Next review date"
+                          and log_headers[12] == "Register sync check"
+                          and any("Superseded" in d for d in log_dv)
+                          and all(isinstance(f, str) and f.startswith("=") for f in log_formulas))
                 tpl_detail = f"{sheets}, {len(headers)} allergen columns"
             except Exception as exc:  # noqa: BLE001
                 tpl_detail = repr(exc)
-        check("downloaded template is the six-sheet EU14+US9 workbook with the four-state dropdown", tpl_ok, tpl_detail)
+        check("downloaded template is the seven-sheet EU14+US9 workbook with the four-state dropdown and Declaration Log", tpl_ok, tpl_detail)
 
         # every internal link and asset on every public page resolves
         import urllib.request

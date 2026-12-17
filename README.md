@@ -12,10 +12,10 @@
 ```
 index.html               랜딩(가치 제안·기능·가격·FAQ·얼리액세스 모달)
 app.html                 앱 셸(대시보드/소재/제품/매트릭스/설정)
-guides/index.html        SEO 가이드 12편 목록(영문)
-guides/*.html            가이드 12편(매트릭스, EU14/US9, 공급사 스펙 필드, May contain vs Contains, 재점검 주기, 스프레드시트 한계, 변경통보, 교차접촉, 참깨, 인쇄 전 라벨점검, 코패커 질문지, 감사추적)
+guides/index.html        SEO 가이드 15편 목록(영문)
+guides/*.html            가이드 15편(매트릭스, EU14/US9, 공급사 스펙 필드, May contain vs Contains, 재점검 주기, 스프레드시트 한계, 변경통보, 교차접촉, 참깨, 인쇄 전 라벨점검, 코패커 질문지, 감사추적, 공급사 설문지, 1페이지 선언서, 위험평가)
 help.html                도움말 센터·온보딩 체크리스트·FAQ 10문·알려진 한계·플랜 안내
-assets/downloads/allergen-matrix-template-v1.xlsx  무료 엑셀 매트릭스 템플릿(6시트, EU14+US9 15열, 4단계 드롭다운, 롤업 수식)
+assets/downloads/allergen-matrix-template-v1.xlsx  무료 엑셀 매트릭스 템플릿(7시트, EU14+US9 15열, 4단계 드롭다운, 롤업 수식, Declaration Log)
 privacy.html             개인정보 처리 안내 (로컬퍼스트 설명)
 terms.html               이용약관 (면책: decision support, not legal advice)
 methodology.html         추출·롤업·라벨 대조·90일 규칙의 실제 동작과 한계
@@ -53,7 +53,7 @@ cd work && python3 -m http.server 8000
 
 ```
 python3 tools/run_tests.py     →  69/69 통과 (추출·롤업·라벨 대조·경과일·CSV·XLSX·IndexedDB)
-python3 tools/verify.py        →  90/90 통과 (가이드 7페이지·전체 내부 링크·sitemap·JS 오류 0건 포함)
+python3 tools/verify.py        →  99/99 통과 (가이드 15페이지·전체 내부 링크·sitemap·JS 오류 0건 포함)
 ```
 
 `tools/verify.py`가 실제로 확인하는 것:
@@ -70,8 +70,8 @@ python3 tools/verify.py        →  90/90 통과 (가이드 7페이지·전체 �
 | 내보내기 | 매트릭스 CSV(BOM·헤더), XLSX(openpyxl로 열어 시트·헤더·행 확인), findings CSV, JSON 백업 |
 | 인쇄 | 감사 리포트가 A4 가로 PDF 1장으로 렌더링 |
 | 법적 페이지 | privacy/terms/methodology 렌더링 |
-| 가이드 | guides/index.html 카드 12개, 12편 렌더링·본문·canonical·목록 역링크, 전체 공개 페이지 내부 링크/자산 200, sitemap.xml 19개 URL과 파일 일치 |
-| 도움말·템플릿 | help.html FAQ 10문 렌더링·플랜 한도 문구, guides에서 템플릿 다운로드 링크, 내려받은 XLSX를 openpyxl로 열어 6시트·15개 알레르겐 열·4단계 드롭다운 확인 |
+| 가이드 | guides/index.html 카드 15개, 15편 렌더링·본문·canonical·목록 역링크, 전체 공개 페이지 내부 링크/자산 200, sitemap.xml 22개 URL과 파일 일치 |
+| 도움말·템플릿 | help.html FAQ 10문 렌더링·플랜 한도 문구, guides에서 템플릿 다운로드 링크, 내려받은 XLSX를 openpyxl로 열어 7시트·15개 알레르겐 열·4단계 드롭다운·Declaration Log 헤더/드롭다운/수식 확인 |
 | 모바일 | 390px에서 가로 오버플로 없음(랜딩·앱·가이드), 스크린샷 14장 |
 
 검증 산출물: `qa/verify-report.json`, `qa/01~21-*.png`, `qa/audit-report.pdf`, `qa/allergen-matrix.xlsx`, `qa/allergen-matrix.csv`, `qa/allergen-findings.csv`, `qa/backup.json`.
@@ -81,7 +81,8 @@ python3 tools/verify.py        →  90/90 통과 (가이드 7페이지·전체 �
 ## 가이드 콘텐츠 사실관계 메모
 
 - 가이드는 EU 14(Reg. 1169/2011 Annex II: 곡류 함유 글루텐, 갑각류, 달걀, 생선, 땅콩, 대두, 우유, 견과류, 샐러리, 겨자, 참깨, 아황산류 10mg/kg·L 초과, 루핀, 연체동물)와 US 9(FALCPA+FASTER Act sesame, 2023.1.1 발효)를 사용한다.
-- 무료 엑셀 템플릿은 `assets/downloads/allergen-matrix-template-v1.xlsx`로 실제 배포되며, 가이드 CTA·가이드 01·도움말·가이드 목록에서 내려받을 수 있다(시트 6개, 15개 알레르겐 열, 4단계 드롭다운, 자동 롤업).
+- 무료 엑셀 템플릿은 `assets/downloads/allergen-matrix-template-v1.xlsx`로 실제 배포되며, 가이드 CTA·가이드 01·도움말·가이드 목록에서 내려받을 수 있다(시트 7개, 15개 알레르겐 열, 4단계 드롭다운, 자동 롤업, Declaration Log).
+- Declaration Log 시트는 받은 선언서를 기록한다: 접수일·공급사·대상 원료(Register와 동일 표기)·문서/스펙 버전·스펙 발행일·검토주기(기본 90일)·다음 검토일(수식)·남은 일수(수식, 음수=경과)·선언 상태(Complete/Incomplete — follow up/Awaiting/Superseded)·담당·메모·Register 스펙일 대조·동기화 점검. Register의 기존 6시트·드롭다운·수식·인쇄설정은 그대로 보존한다.
 - 앱이 실제로 제공하지 않는 기능(변경 이력/버전 diff 뷰, Consultant 다중 워크스페이스, OCR)은 가이드 CTA·본문에서 주장하지 않는다. 앱이 실제로 하는 것(소재별 4상태, 인용 문장·페이지, PDF.js 텍스트 추출, EU14/US9 프리셋, 90일 검토 시계, CSV/XLSX/JSON 내보내기)만 서술한다.
 - 요금(Free 10소재·1제품, Pro $19/월·$149/년, Consultant $49/월, Lite $79 1회)은 출시 예정가이며 이 미리보기 빌드에서는 결제가 연결되지 않았음을 명시한다.
 
