@@ -116,6 +116,12 @@ def run():
         check("four pricing plans", plans == 4, f"found {plans}")
         check("privacy/terms/methodology links present",
               all(page.locator(f'footer a[href="{f}"]').count() >= 1 for f in ("privacy.html", "terms.html", "methodology.html")))
+        og = page.get_attribute('meta[property="og:image"]', "content") or ""
+        check("link preview card is declared and on disk",
+              og.endswith("/assets/img/og-card.png") and os.path.exists(os.path.join(SITE, "assets", "img", "og-card.png")),
+              og)
+        check("pricing states the refund window and where the data lives",
+              "14-day refund" in page.inner_text("#pricing") and "JSON file" in page.inner_text("#pricing"))
         page.click('[data-act="waitlist"][data-plan="Pro"]')
         page.wait_for_selector("#wl-email")
         page.fill("#wl-name", "QA Tester")
