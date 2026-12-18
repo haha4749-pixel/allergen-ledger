@@ -81,9 +81,9 @@ python3 tools/verify.py        →  116/116 통과 (가이드 15페이지·법�
 
 뮤즈 약관·개인정보·환불 영문 초안 v2를 실제 동작과 대조해 사이트에 통합했다. `terms.html`(9항: 서비스·콘텐츠·정확성·플랜/Gumroad·무료 자료 라이선스·금지 행위·변경·책임·문의), `privacy.html`(저장 위치·Gumroad 결제·쿠키/애널리틱스 없음·보유·권리), `refund.html`(신규: 14일·구독 취소·EU/UK 철회권·분쟁·처리) 3장이며 서로 링크된다.
 
-문구 기준(코드 확인): 서버 없음, 기록은 IndexedDB `allergenledger`, 얼리액세스 폼은 localStorage만·미전송, 외부 스크립트/쿠키/픽셀 0, 메일 발송·영수증·환불 주체는 Gumroad(merchant of record), 라이선스 키 발급·검증 없음. 그래서 약관은 “membership access”로 쓰고 키·회수 표현을 넣지 않았다.
+문구 기준(코드 확인): 서버 없음, 기록은 IndexedDB `allergenledger`, 얼리액세스 폼은 localStorage만·미전송, 외부 스크립트/쿠키/픽셀 0, 메일 발송·영수증·환불 주체는 Gumroad(merchant of record). Pro 라이선스 키는 오프라인 검증(`ALPRO-XXXX-XXXX-CCCC`, `app.js`의 `isValidLicense`)이며 Gumroad 영수증·멤버십 글로 보낸다. Settings → Plan의 Activate로 기기에서 Pro(300소재·30제품)를 켠다.
 
-게시 전 지영 님이 정할 것: ① 지원 이메일 ② 운영 주체(상호·연락처) 표기 — 집 주소는 노출하지 않음 ③ Gumroad 상품 Settings > Specify a refund policy에 같은 14일 문구 입력 ④ Gumroad 웨이트리스트 임베드 도입 여부(도입하면 privacy의 “수집 없음” 문구를 다시 써야 함).
+게시 상태(2026-12-18): 지원 이메일 `haha4749@gmail.com`, 운영 주체 `Lee Jiyoung`(독립 개발자, 집 주소 비노출) 표기, Gumroad 상품의 상품별 환불 정책 14일 + 같은 문구 입력, 프로필 표시 이름 `Lee Jiyoung`, 랜딩 Pro 버튼은 Gumroad 상품(`https://gigglewave54.gumroad.com/l/allergenledger-pro`)으로 연결. Consultant·Lite는 아직 미판매(얼리액세스).
 
 > 헤드리스 Chromium은 `LD_LIBRARY_PATH=/workspace/.sysroot/usr/lib/x86_64-linux-gnu:/workspace/.sysroot/lib/x86_64-linux-gnu`와 `FONTCONFIG_FILE=/workspace/tmp/fonts.conf`를 설정해야 실행된다.
 
@@ -94,7 +94,7 @@ python3 tools/verify.py        →  116/116 통과 (가이드 15페이지·법�
 - 템플릿 v1.2(2026-12-18): Ingredient Register의 상태 칸이 비어 있으면 Product Mapping이 이를 **Unknown**으로 끌어오고, Product Roll-up은 매핑된 재료가 전부 `Not present`일 때만 `Not present`를 표시한다(그 외 값·오타는 `CHECK — Unknown`, Print Matrix는 `?`). 빈 칸이 `Not present`로 읽히던 결함의 수정이다. 검증은 독립 수식 엔진(pycel) 재계산 18/18 통과.
 - Declaration Log 시트는 받은 선언서를 기록한다: 접수일·공급사·대상 원료(Register와 동일 표기)·문서/스펙 버전·스펙 발행일·검토주기(기본 90일)·다음 검토일(수식)·남은 일수(수식, 음수=경과)·선언 상태(Complete/Incomplete — follow up/Awaiting/Superseded)·담당·메모·Register 스펙일 대조·동기화 점검. Register의 기존 6시트·드롭다운·수식·인쇄설정은 그대로 보존한다.
 - 앱이 실제로 제공하지 않는 기능(변경 이력/버전 diff 뷰, Consultant 다중 워크스페이스, OCR)은 가이드 CTA·본문에서 주장하지 않는다. 앱이 실제로 하는 것(소재별 4상태, 인용 문장·페이지, PDF.js 텍스트 추출, EU14/US9 프리셋, 90일 검토 시계, CSV/XLSX/JSON 내보내기)만 서술한다.
-- 요금(Free 10소재·1제품, Pro $19/월·$149/년, Consultant $49/월, Lite $79 1회)은 출시 예정가이며 이 미리보기 빌드에서는 결제가 연결되지 않았음을 명시한다.
+- 요금: Free 10소재·1제품, Pro $19/월·$149/년(Gumroad 판매 중), Consultant $49/월·Lite $79 1회는 아직 미판매임을 명시한다.
 
 ## 제품 규칙(설계 의도)
 
@@ -109,14 +109,14 @@ python3 tools/verify.py        →  116/116 통과 (가이드 15페이지·법�
 - 스캔 이미지 PDF는 읽지 않는다(OCR 미포함). 텍스트 PDF만 지원.
 - 영양 라벨 계산, 다중 워크스페이스(Consultant), 스펙 버전 diff 뷰는 2단계.
 - 추출은 규칙 기반이라 사전에 없는 표현은 놓친다 → 그래서 `?`로 남고, 사람이 확인하게 설계했다.
-- 결제·라이선스는 미연동. 가격표와 "Join early access" 모달은 안내용이며 어떤 카드 정보도 받지 않는다.
+- Pro 결제는 Gumroad가 처리하고, 구매 후 영수증의 라이선스 키를 Settings → Plan에서 입력하면 그 기기에서 Pro가 켜진다. 키 검증은 클라이언트 오프라인 방식(서버 없음)이라 강한 DRM은 아니다. Consultant·Lite의 "Join early access" 모달은 안내용이며 어떤 카드 정보도 받지 않는다.
 
 ## 배포 시 필요한 것 (승인 후)
 
 1. GitHub `@haha4749-pixel` 계정에 저장소 생성 → 이 폴더 내용 push (Pages 소스: main / root)
 2. 라이브 주소: `https://allergenledger.com/` (GitHub Pages + 커스텀 도메인, 상대 경로라 서브패스 그대로 동작)
 3. 도메인: `allergenledger.com` 연결 완료 (Cloudflare Registrar, 만료 2027-12-18, DNS only·Enforce HTTPS)
-4. 결제는 Polar 또는 Gumroad 계정 개설 후 라이선스 키 연동(2단계)
+4. 결제: Gumroad 상품 `AllergenLedger Pro`(`hjgcyc`) 판매 중, 오프라인 라이선스 키로 Pro 활성화
 
 ## 데이터·저작권
 

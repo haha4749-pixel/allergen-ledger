@@ -120,9 +120,11 @@ def run():
         check("link preview card is declared and on disk",
               og.endswith("/assets/img/og-card.png") and os.path.exists(os.path.join(SITE, "assets", "img", "og-card.png")),
               og)
-        check("pricing states the refund window and where the data lives",
-              "14-day refund" in page.inner_text("#pricing") and "JSON file" in page.inner_text("#pricing"))
-        page.click('[data-act="waitlist"][data-plan="Pro"]')
+        pro_href = page.get_attribute('#pricing a[href*="gumroad.com/l/allergenledger-pro"]', "href") or ""
+        check("pricing states the refund window and where the data lives, and Pro links to Gumroad",
+              "14-day refund" in page.inner_text("#pricing") and "JSON file" in page.inner_text("#pricing")
+              and "gumroad.com/l/allergenledger-pro" in pro_href, pro_href)
+        page.click('[data-act="waitlist"][data-plan="Consultant"]')
         page.wait_for_selector("#wl-email")
         page.fill("#wl-name", "QA Tester")
         page.fill("#wl-email", "qa@example.com")
@@ -431,7 +433,7 @@ def run():
             check(f"comparison {slug} makes no over-claim (compliant/guaranteed/audit-proof/certified)",
                   not found, str(found))
             check(f"comparison {slug} states the free limit and the Pro price honestly",
-                  "10 materials and 1 product" in low and "$19" in low and ("not on sale" in low or "not yet purchasable" in low))
+                  "10 materials and 1 product" in low and "$19" in low and "gumroad" in low)
         page.goto(BASE + COMPARE[0], wait_until="load")
         check("register-vs-spreadsheet page carries the side-by-side table with four statuses",
               page.locator("main table").count() == 1

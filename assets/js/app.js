@@ -36,6 +36,36 @@
 
   function limits() { return LIMITS[state.settings.plan] || LIMITS.free; }
 
+  /* Offline Pro licence keys: ALPRO-XXXX-XXXX-CCCC, checked on this device.
+     The key is delivered in the buyer's Gumroad receipt and members post. */
+  var LIC_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var LIC_SALT = 'allergenledger-pro-v1';
+  function normalizeLicense(k) { return String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function licenseChecksum(body) {
+    var h = 5381, i;
+    for (i = 0; i < body.length; i++) h = ((h * 33) ^ body.charCodeAt(i)) >>> 0;
+    for (i = 0; i < LIC_SALT.length; i++) h = ((h * 33) ^ LIC_SALT.charCodeAt(i)) >>> 0;
+    var out = '';
+    for (i = 0; i < 4; i++) {
+      out += LIC_ALPHABET.charAt(h % 32);
+      h = (Math.floor(h / 32) + (h % 32) * 7) >>> 0;
+    }
+    return out;
+  }
+  function isValidLicense(key) {
+    var k = normalizeLicense(key);
+    if (k.length !== 17 || k.indexOf('ALPRO') !== 0) return false;
+    var body = k.slice(5);
+    return licenseChecksum(body.slice(0, 8)) === body.slice(8);
+  }
+  function maskLicense(k) {
+    var n = normalizeLicense(k);
+    return 'ALPRO-••••-••••-' + n.slice(-4);
+  }
+  function hasPaidPlan() {
+    return ['pro', 'consultant', 'lite'].indexOf(state.settings.plan) !== -1;
+  }
+
   /* ---------------- data helpers ---------------- */
 
   function materialById(id) {
@@ -1082,7 +1112,12 @@
       '<dl class="kv"><dt>Current plan</dt><dd><b>' + esc(plan.label) + '</b>' + (state.settings.plan === 'pro-trial' ? ' <span class="chip st-n">demo</span>' : '') + '</dd>' +
       '<dt>Materials</dt><dd>' + state.materials.length + ' of ' + plan.materials + '</dd>' +
       '<dt>Products</dt><dd>' + state.products.length + ' of ' + plan.products + '</dd>' +
-      '<dt>Billing</dt><dd class="small muted">Not enabled in this build. Pro $19/mo, Consultant $49/mo.</dd></dl>' +
+      '<dt>Billing</dt><dd class="small muted">Pro is $19/month or $149/year through Gumroad; the Free plan stays free.</dd></dl>' +
+      (hasPaidPlan()
+        ? '<p class="small muted" style="margin-top:10px">Licensed on this device' + (state.settings.licenseKey ? ' (key ' + esc(maskLicense(state.settings.licenseKey)) + ')' : '') + '.</p>' +
+          '<button class="btn btn-sm" data-act="deactivateLicense">Remove license</button>'
+        : '<p class="small muted" style="margin-top:10px">Bought Pro? Enter the license key from your Gumroad receipt to lift the Free limits on this device.</p>' +
+          '<div class="row tight"><input type="text" id="license-key" placeholder="ALPRO-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" style="max-width:240px;text-transform:uppercase"><button class="btn btn-sm btn-primary" data-act="activateLicense">Activate</button></div>') +
       '<button class="btn btn-sm" style="margin-top:12px" data-act="showPricing">See plans</button>' +
       '</div></div>' +
       '</div><div class="stack">' +
@@ -1105,7 +1140,7 @@
   function showLimitModal(kind, limit) {
     openModal('<div class="modal-head"><h2>Free plan limit reached</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="closeModal">✕</button></div>' +
       '<div class="modal-body"><p>The Free plan keeps up to <b>' + limit + ' ' + esc(kind) + '</b>. Every feature — label audit, XLSX and CSV export, the print audit report — works on the Free plan inside that limit.</p>' +
-      '<p class="small muted">Pro is planned to raise the limit to 300 materials and 30 products. It is not on sale in this preview build and payments are not connected.</p></div>' +
+      '<p class="small muted">Pro raises the limit to 300 materials and 30 products ($19/month or $149/year through Gumroad). Buy it at <a href="https://allergenledger.com/#pricing" target="_blank" rel="noopener">allergenledger.com</a>, then enter the license key from your receipt in Settings → Plan.</p></div>' +
       '<div class="modal-foot"><span class="spacer"></span><button class="btn" data-act="closeModal">Not now</button>' +
       '<button class="btn btn-primary" data-act="showPricing">See plans</button></div>');
   }
@@ -1113,6 +1148,22 @@
   ACTIONS.showPricing = function () {
     closeModal();
     window.open('index.html#pricing', '_blank');
+  };
+
+  ACTIONS.activateLicense = function () {
+    var input = $('#license-key');
+    var key = input ? input.value : '';
+    if (!isValidLicense(key)) { toast('That license key is not valid. Check the key in your Gumroad receipt.', true); return; }
+    state.settings.plan = 'pro';
+    state.settings.licenseKey = normalizeLicense(key);
+    saveSettings().then(function () { render(); updateNav(); toast('Pro activated on this device'); });
+  };
+
+  ACTIONS.deactivateLicense = function () {
+    if (!confirm('Remove the Pro license from this device and go back to the Free limits?')) return;
+    delete state.settings.licenseKey;
+    state.settings.plan = 'free';
+    saveSettings().then(function () { render(); updateNav(); toast('License removed — back on Free'); });
   };
 
   ACTIONS.setFilter = function (el) {

@@ -52,13 +52,13 @@
       '<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="wl-title">' +
       '<div class="modal-head"><h2 id="wl-title">Join the early access list</h2><button class="close-x" aria-label="Close">✕</button></div>' +
       '<div class="modal-body">' +
-      '<p class="small">Tell us who you are so the first Pro seats go to real food businesses. This preview has <b>no server</b>: the form saves your details in this browser only and sends nothing. When checkout opens, the billing provider (Gumroad) will handle the payment, the receipt and any refund.</p>' +
-      '<div class="notice" style="margin-bottom:14px">Nothing is charged and no card is collected in this build.</div>' +
+      '<p class="small">Consultant and Lite are not on sale yet — Pro is on sale now through Gumroad. Tell us who you are so the first Consultant seats go to real food businesses. This page has <b>no server</b>: the form saves your details in this browser only and sends nothing.</p>' +
+      '<div class="notice" style="margin-bottom:14px">Nothing is charged here and no card is collected.</div>' +
       '<label class="small" style="font-weight:600">Name<input id="wl-name" type="text" placeholder="Your name" autocomplete="name"></label>' +
       '<label class="small" style="font-weight:600">Work email<input id="wl-email" type="email" placeholder="you@company.com" autocomplete="email"></label>' +
       '<label class="small" style="font-weight:600">What do you make or handle?<input id="wl-what" type="text" placeholder="e.g. bakery, sauces, imported snacks"></label>' +
       '<label class="small" style="font-weight:600">Plan you are interested in<select id="wl-plan">' +
-      ['Pro', 'Consultant', 'Lite', 'Not sure yet'].map(function (p) {
+      ['Consultant', 'Lite', 'Not sure yet'].map(function (p) {
         return '<option' + (p === plan ? ' selected' : '') + '>' + esc(p) + '</option>';
       }).join('') + '</select></label>' +
       '<div id="wl-done" class="hidden"></div>' +
