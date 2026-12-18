@@ -509,7 +509,7 @@ def run():
         if os.path.exists(sm_path):
             ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
             locs = [e.text for e in ET.parse(sm_path).getroot().findall("s:url/s:loc", ns)]
-            prefix = "https://haha4749-pixel.github.io/allergen-ledger/"
+            prefix = "https://allergenledger.com/"
             rels = [l[len(prefix):] if l.startswith(prefix) else None for l in locs]
             missing_files = []
             for r in rels:

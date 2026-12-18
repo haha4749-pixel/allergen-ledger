@@ -114,8 +114,8 @@ python3 tools/verify.py        →  116/116 통과 (가이드 15페이지·법�
 ## 배포 시 필요한 것 (승인 후)
 
 1. GitHub `@haha4749-pixel` 계정에 저장소 생성 → 이 폴더 내용 push (Pages 소스: main / root)
-2. Pages URL: `https://haha4749-pixel.github.io/allergen-ledger/` (상대 경로라 서브패스 그대로 동작)
-3. 도메인 연결은 선택(연 1.5만 원대)
+2. 라이브 주소: `https://allergenledger.com/` (GitHub Pages + 커스텀 도메인, 상대 경로라 서브패스 그대로 동작)
+3. 도메인: `allergenledger.com` 연결 완료 (Cloudflare Registrar, 만료 2027-12-18, DNS only·Enforce HTTPS)
 4. 결제는 Polar 또는 Gumroad 계정 개설 후 라이선스 키 연동(2단계)
 
 ## 데이터·저작권

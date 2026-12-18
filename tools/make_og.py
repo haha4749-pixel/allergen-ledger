@@ -54,7 +54,7 @@ def main():
 
     d.line([70, 552, 1130, 552], fill=(46, 138, 110), width=2)
     d.text((70, 572), "Decision support, not legal advice.", font=f_meta, fill=MUTED)
-    url = "haha4749-pixel.github.io/allergen-ledger"
+    url = "allergenledger.com"
     d.text((1130 - d.textlength(url, font=f_meta), 572), url, font=f_meta, fill=MUTED)
 
     img.save(OUT, "PNG", optimize=True)
