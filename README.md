@@ -15,7 +15,7 @@ app.html                 앱 셸(대시보드/소재/제품/매트릭스/설정)
 guides/index.html        SEO 가이드 15편 목록(영문)
 guides/*.html            가이드 15편(매트릭스, EU14/US9, 공급사 스펙 필드, May contain vs Contains, 재점검 주기, 스프레드시트 한계, 변경통보, 교차접촉, 참깨, 인쇄 전 라벨점검, 코패커 질문지, 감사추적, 공급사 설문지, 1페이지 선언서, 위험평가)
 help.html                도움말 센터·온보딩 체크리스트·FAQ 10문·알려진 한계·플랜 안내
-assets/downloads/allergen-matrix-template-v1.xlsx  무료 엑셀 매트릭스 템플릿(7시트, EU14+US9 15열, 4단계 드롭다운, 롤업 수식, Declaration Log)
+assets/downloads/allergen-matrix-template-v1.xlsx  무료 엑셀 매트릭스 템플릿 v1.2(7시트, EU14+US9 15열, 4단계 드롭다운, 롤업 수식, 빈 상태 칸→Unknown, Declaration Log)
 privacy.html             개인정보 처리 안내 (로컬퍼스트 설명 + Gumroad 결제 고지)
 terms.html               이용약관 (면책: decision support, not legal advice)
 refund.html              환불·구독 취소 정책 (14일, Gumroad 경유, EU/UK 철회권)
@@ -90,7 +90,8 @@ python3 tools/verify.py        →  116/116 통과 (가이드 15페이지·법�
 ## 가이드 콘텐츠 사실관계 메모
 
 - 가이드는 EU 14(Reg. 1169/2011 Annex II: 곡류 함유 글루텐, 갑각류, 달걀, 생선, 땅콩, 대두, 우유, 견과류, 샐러리, 겨자, 참깨, 아황산류 10mg/kg·L 초과, 루핀, 연체동물)와 US 9(FALCPA+FASTER Act sesame, 2023.1.1 발효)를 사용한다.
-- 무료 엑셀 템플릿은 `assets/downloads/allergen-matrix-template-v1.xlsx`로 실제 배포되며, 가이드 CTA·가이드 01·도움말·가이드 목록에서 내려받을 수 있다(시트 7개, 15개 알레르겐 열, 4단계 드롭다운, 자동 롤업, Declaration Log).
+- 무료 엑셀 템플릿은 `assets/downloads/allergen-matrix-template-v1.xlsx`로 실제 배포되며, 가이드 CTA·가이드 01·도움말·가이드 목록에서 내려받을 수 있다(시트 7개, 15개 알레르겐 열, 4단계 드롭다운, 자동 롤업, Declaration Log, 템플릿 v1.2).
+- 템플릿 v1.2(2026-12-18): Ingredient Register의 상태 칸이 비어 있으면 Product Mapping이 이를 **Unknown**으로 끌어오고, Product Roll-up은 매핑된 재료가 전부 `Not present`일 때만 `Not present`를 표시한다(그 외 값·오타는 `CHECK — Unknown`, Print Matrix는 `?`). 빈 칸이 `Not present`로 읽히던 결함의 수정이다. 검증은 독립 수식 엔진(pycel) 재계산 18/18 통과.
 - Declaration Log 시트는 받은 선언서를 기록한다: 접수일·공급사·대상 원료(Register와 동일 표기)·문서/스펙 버전·스펙 발행일·검토주기(기본 90일)·다음 검토일(수식)·남은 일수(수식, 음수=경과)·선언 상태(Complete/Incomplete — follow up/Awaiting/Superseded)·담당·메모·Register 스펙일 대조·동기화 점검. Register의 기존 6시트·드롭다운·수식·인쇄설정은 그대로 보존한다.
 - 앱이 실제로 제공하지 않는 기능(변경 이력/버전 diff 뷰, Consultant 다중 워크스페이스, OCR)은 가이드 CTA·본문에서 주장하지 않는다. 앱이 실제로 하는 것(소재별 4상태, 인용 문장·페이지, PDF.js 텍스트 추출, EU14/US9 프리셋, 90일 검토 시계, CSV/XLSX/JSON 내보내기)만 서술한다.
 - 요금(Free 10소재·1제품, Pro $19/월·$149/년, Consultant $49/월, Lite $79 1회)은 출시 예정가이며 이 미리보기 빌드에서는 결제가 연결되지 않았음을 명시한다.
