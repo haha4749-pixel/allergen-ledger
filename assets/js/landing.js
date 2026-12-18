@@ -77,7 +77,7 @@
     $('#wl-submit').addEventListener('click', function () {
       var email = ($('#wl-email').value || '').trim();
       if (!email || email.indexOf('@') === -1) {
-        $('#wl-hint').textContent = 'An email address is needed so we can reach you at launch.';
+        $('#wl-hint').textContent = 'An email address is needed — it is saved in this browser only.';
         return;
       }
       var entry = {

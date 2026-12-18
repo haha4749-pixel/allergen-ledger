@@ -1,3 +1,4 @@
 qa/
 .DS_Store
 __pycache__/
+gumroad/
