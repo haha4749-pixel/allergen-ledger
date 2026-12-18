@@ -97,7 +97,7 @@
   <p>The practical fix is not two matrices. It is one ingredient register that records the union of both lists, with market-specific views when you export or check a label. Structure it like this:</p>
   <ul>
     <li><b>One row per ingredient per supplier</b>, with a column for every allergen on either list — the union, not the intersection. Every US 9 allergen sits inside one of the EU 14 groups, so the union is the 14 EU groups. Building only the US 9 is the mistake: it drops celery, lupin, molluscs, mustard and sulphites.</li>
-    <li><b>Four status values</b> for each column: Contains, May contain, Not present, Unknown. Unknown must stay visible; it is not the same as Not present.</li>
+    <li><b>Four status values</b> for each column: Contains, May contain, Not present, Unknown. Unknown must stay visible; it is not the same as Not present. (In the app: None and Check.)</li>
     <li><b>Evidence fields</b> beside the statuses: declaration document, issue date, and the supporting sentence.</li>
     <li><b>Detail fields</b> where the lists need them: cereal type, fish species, crustacean shellfish species, nut type, and sulphite level where relevant.</li>
   </ul>

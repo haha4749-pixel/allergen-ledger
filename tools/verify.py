@@ -131,7 +131,7 @@ def run():
         page.click("#wl-submit")
         page.wait_for_selector("#wl-done")
         done = page.inner_text("#wl-done")
-        check("waitlist modal saves locally without sending", "Nothing was transmitted" in done, done)
+        check("waitlist modal prepares an email instead of a dead-end local save", "press send" in done and "haha4749@gmail.com" in done, done)
         page.keyboard.press("Escape")
         page.click(".close-x")
         page.click('[data-billing="annual"]')
@@ -353,7 +353,7 @@ def run():
             check(f"{name} renders", needle.lower() in body.lower(), body[:100])
 
         # the three legal pages link each other, and terms sends support to the Gumroad receipt
-        # instead of the local-only early access form (which nobody receives)
+        # and says the early access form does not send anything by itself
         legal_links_ok = True
         for name in ("privacy.html", "terms.html", "refund.html"):
             page.goto(BASE + name, wait_until="load")
@@ -363,7 +363,7 @@ def run():
         check("privacy, terms and refund pages link each other", legal_links_ok)
         page.goto(BASE + "terms.html", wait_until="load")
         terms_body = page.inner_text("main").lower()
-        check("terms sends support to the receipt and warns the early access form is local-only",
+        check("terms sends support to the receipt and says the early access form sends nothing by itself",
               "reply to your receipt email" in terms_body and "does not send them to us" in terms_body)
 
         # ---------- 8b. guides ----------

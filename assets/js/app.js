@@ -37,7 +37,8 @@
   function limits() { return LIMITS[state.settings.plan] || LIMITS.free; }
 
   /* Offline Pro licence keys: ALPRO-XXXX-XXXX-CCCC, checked on this device.
-     The key is delivered in the buyer's Gumroad receipt and members post. */
+     The key is in the members-only Gumroad post "Welcome to AllergenLedger Pro - how to activate your license"
+     (buyer's Gumroad Library). The receipt itself does not print the key. */
   var LIC_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var LIC_SALT = 'allergenledger-pro-v1';
   function normalizeLicense(k) { return String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
@@ -1116,8 +1117,9 @@
       (hasPaidPlan()
         ? '<p class="small muted" style="margin-top:10px">Licensed on this device' + (state.settings.licenseKey ? ' (key ' + esc(maskLicense(state.settings.licenseKey)) + ')' : '') + '.</p>' +
           '<button class="btn btn-sm" data-act="deactivateLicense">Remove license</button>'
-        : '<p class="small muted" style="margin-top:10px">Bought Pro? Enter the license key from your Gumroad receipt to lift the Free limits on this device.</p>' +
+        : '<p class="small muted" style="margin-top:10px">Bought Pro? Your license key is in the members-only post <b>Welcome to AllergenLedger Pro</b>: open AllergenLedger Pro in your <a href="https://gumroad.com/library" target="_blank" rel="noopener">Gumroad Library</a>. Paste it here to lift the Free limits on this device.</p>' +
           '<div class="row tight"><input type="text" id="license-key" placeholder="ALPRO-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" style="max-width:240px;text-transform:uppercase"><button class="btn btn-sm btn-primary" data-act="activateLicense">Activate</button></div>') +
+      (hasPaidPlan() ? '' : '<a class="btn btn-sm btn-primary" style="margin-top:12px" href="https://gigglewave54.gumroad.com/l/allergenledger-pro" target="_blank" rel="noopener">Get Pro on Gumroad</a> ') +
       '<button class="btn btn-sm" style="margin-top:12px" data-act="showPricing">See plans</button>' +
       '</div></div>' +
       '</div><div class="stack">' +
@@ -1140,9 +1142,10 @@
   function showLimitModal(kind, limit) {
     openModal('<div class="modal-head"><h2>Free plan limit reached</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="closeModal">✕</button></div>' +
       '<div class="modal-body"><p>The Free plan keeps up to <b>' + limit + ' ' + esc(kind) + '</b>. Every feature — label audit, XLSX and CSV export, the print audit report — works on the Free plan inside that limit.</p>' +
-      '<p class="small muted">Pro raises the limit to 300 materials and 30 products ($19/month or $149/year through Gumroad). Buy it at <a href="https://allergenledger.com/#pricing" target="_blank" rel="noopener">allergenledger.com</a>, then enter the license key from your receipt in Settings → Plan.</p></div>' +
+      '<p class="small muted">Pro raises the limit to 300 materials and 30 products ($19/month or $149/year through Gumroad). Your records stay where they are — nothing is deleted or locked. After checkout, copy the license key from the members-only post “Welcome to AllergenLedger Pro” (in your Gumroad Library) into Settings → Plan. 14-day refund.</p></div>' +
       '<div class="modal-foot"><span class="spacer"></span><button class="btn" data-act="closeModal">Not now</button>' +
-      '<button class="btn btn-primary" data-act="showPricing">See plans</button></div>');
+      '<button class="btn" data-act="showPricing">Compare plans</button>' +
+      '<a class="btn btn-primary" href="https://gigglewave54.gumroad.com/l/allergenledger-pro" target="_blank" rel="noopener">Get Pro on Gumroad</a></div>');
   }
 
   ACTIONS.showPricing = function () {
@@ -1153,7 +1156,7 @@
   ACTIONS.activateLicense = function () {
     var input = $('#license-key');
     var key = input ? input.value : '';
-    if (!isValidLicense(key)) { toast('That license key is not valid. Check the key in your Gumroad receipt.', true); return; }
+    if (!isValidLicense(key)) { toast('That license key is not valid. Copy it again from the post “Welcome to AllergenLedger Pro” in your Gumroad Library.', true); return; }
     state.settings.plan = 'pro';
     state.settings.licenseKey = normalizeLicense(key);
     saveSettings().then(function () { render(); updateNav(); toast('Pro activated on this device'); });

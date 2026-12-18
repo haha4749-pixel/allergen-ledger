@@ -52,7 +52,7 @@
       '<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="wl-title">' +
       '<div class="modal-head"><h2 id="wl-title">Join the early access list</h2><button class="close-x" aria-label="Close">✕</button></div>' +
       '<div class="modal-body">' +
-      '<p class="small">Consultant and Lite are not on sale yet — Pro is on sale now through Gumroad. Tell us who you are so the first Consultant seats go to real food businesses. This page has <b>no server</b>: the form saves your details in this browser only and sends nothing.</p>' +
+      '<p class="small">Consultant and Lite are not on sale yet — Pro is on sale now through Gumroad. Tell us who you are so the first seats go to real food businesses. This page has <b>no server</b>: the button opens an email to us in your own mail app, and nothing is sent until you press send there.</p>' +
       '<div class="notice" style="margin-bottom:14px">Nothing is charged here and no card is collected.</div>' +
       '<label class="small" style="font-weight:600">Name<input id="wl-name" type="text" placeholder="Your name" autocomplete="name"></label>' +
       '<label class="small" style="font-weight:600">Work email<input id="wl-email" type="email" placeholder="you@company.com" autocomplete="email"></label>' +
@@ -63,9 +63,9 @@
       }).join('') + '</select></label>' +
       '<div id="wl-done" class="hidden"></div>' +
       '</div>' +
-      '<div class="modal-foot"><span class="small muted" id="wl-hint">Stored locally. No email is sent.</span><span class="spacer"></span>' +
+      '<div class="modal-foot"><span class="small muted" id="wl-hint">Opens your mail app. Or write to haha4749@gmail.com.</span><span class="spacer"></span>' +
       '<button class="btn" data-close="1">Cancel</button>' +
-      '<button class="btn btn-primary" id="wl-submit">Save my interest</button></div>' +
+      '<button class="btn btn-primary" id="wl-submit">Email my interest</button></div>' +
       '</div></div>';
 
     var backdrop = root.firstElementChild;
@@ -77,7 +77,7 @@
     $('#wl-submit').addEventListener('click', function () {
       var email = ($('#wl-email').value || '').trim();
       if (!email || email.indexOf('@') === -1) {
-        $('#wl-hint').textContent = 'An email address is needed — it is saved in this browser only.';
+        $('#wl-hint').textContent = 'An email address is needed so we can reply.';
         return;
       }
       var entry = {
@@ -96,9 +96,12 @@
       $('#wl-done').style.background = '#e8f3ed';
       $('#wl-done').style.borderColor = '#cfe5da';
       $('#wl-done').style.color = '#0a523c';
-      $('#wl-done').textContent = 'Saved on this device for ' + entry.email + '. Nothing was transmitted — this build has no waitlist server. Keep working in the demo meanwhile.';
-      $('#wl-submit').disabled = true;
-      $('#wl-hint').textContent = 'Saved locally.';
+      var body = 'Plan: ' + entry.plan + '\nName: ' + entry.name + '\nWork email: ' + entry.email + '\nWhat we make or handle: ' + entry.what + '\n';
+      var href = 'mailto:haha4749@gmail.com?subject=' + encodeURIComponent('AllergenLedger early access: ' + entry.plan) + '&body=' + encodeURIComponent(body);
+      try { window.location.href = href; } catch (e) { /* no mail handler: the link below still works */ }
+      $('#wl-done').textContent = 'Your mail app should open with the details filled in — press send there and we will reply to ' + entry.email + '. If nothing opened, email haha4749@gmail.com. Pro is on sale now if you need more than the Free limits today.';
+      var again = document.createElement('a'); again.href = href; again.textContent = ' Open the email again'; $('#wl-done').appendChild(again);
+      $('#wl-hint').textContent = 'Not sent until you press send in your mail app.';
     });
   }
 

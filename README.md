@@ -81,7 +81,7 @@ python3 tools/verify.py        →  116/116 통과 (가이드 15페이지·법�
 
 뮤즈 약관·개인정보·환불 영문 초안 v2를 실제 동작과 대조해 사이트에 통합했다. `terms.html`(9항: 서비스·콘텐츠·정확성·플랜/Gumroad·무료 자료 라이선스·금지 행위·변경·책임·문의), `privacy.html`(저장 위치·Gumroad 결제·쿠키/애널리틱스 없음·보유·권리), `refund.html`(신규: 14일·구독 취소·EU/UK 철회권·분쟁·처리) 3장이며 서로 링크된다.
 
-문구 기준(코드 확인): 서버 없음, 기록은 IndexedDB `allergenledger`, 얼리액세스 폼은 localStorage만·미전송, 외부 스크립트/쿠키/픽셀 0, 메일 발송·영수증·환불 주체는 Gumroad(merchant of record). Pro 라이선스 키는 오프라인 검증(`ALPRO-XXXX-XXXX-CCCC`, `app.js`의 `isValidLicense`)이며 Gumroad 영수증·멤버십 글로 보낸다. Settings → Plan의 Activate로 기기에서 Pro(300소재·30제품)를 켠다.
+문구 기준(코드 확인): 서버 없음, 기록은 IndexedDB `allergenledger`, 얼리액세스 폼은 localStorage 저장 + 사용자 메일 앱으로 mailto 초안(페이지 자체 전송 없음), 외부 스크립트/쿠키/픽셀 0, 메일 발송·영수증·환불 주체는 Gumroad(merchant of record). Pro 라이선스 키는 오프라인 검증(`ALPRO-XXXX-XXXX-CCCC`, `app.js`의 `isValidLicense`)이며 Gumroad 멤버 전용 글 "Welcome to AllergenLedger Pro — how to activate your license"(구매자 Gumroad Library)에만 있다. 영수증 본문에는 키가 없다. Settings → Plan의 Activate로 기기에서 Pro(300소재·30제품)를 켠다.
 
 게시 상태(2026-12-18): 지원 이메일 `haha4749@gmail.com`, 운영 주체 `Lee Jiyoung`(독립 개발자, 집 주소 비노출) 표기, Gumroad 상품의 상품별 환불 정책 14일 + 같은 문구 입력, 프로필 표시 이름 `Lee Jiyoung`, 랜딩 Pro 버튼은 Gumroad 상품(`https://gigglewave54.gumroad.com/l/allergenledger-pro`)으로 연결. Consultant·Lite는 아직 미판매(얼리액세스).
 
@@ -109,7 +109,7 @@ python3 tools/verify.py        →  116/116 통과 (가이드 15페이지·법�
 - 스캔 이미지 PDF는 읽지 않는다(OCR 미포함). 텍스트 PDF만 지원.
 - 영양 라벨 계산, 다중 워크스페이스(Consultant), 스펙 버전 diff 뷰는 2단계.
 - 추출은 규칙 기반이라 사전에 없는 표현은 놓친다 → 그래서 `?`로 남고, 사람이 확인하게 설계했다.
-- Pro 결제는 Gumroad가 처리하고, 구매 후 영수증의 라이선스 키를 Settings → Plan에서 입력하면 그 기기에서 Pro가 켜진다. 키 검증은 클라이언트 오프라인 방식(서버 없음)이라 강한 DRM은 아니다. Consultant·Lite의 "Join early access" 모달은 안내용이며 어떤 카드 정보도 받지 않는다.
+- Pro 결제는 Gumroad가 처리하고, 구매 후 멤버 전용 글(Gumroad Library)의 라이선스 키를 Settings → Plan에서 입력하면 그 기기에서 Pro가 켜진다. 키 검증은 클라이언트 오프라인 방식(서버 없음)이라 강한 DRM은 아니다. Consultant·Lite의 "Join early access" 모달은 입력값으로 mailto 메일 초안(haha4749@gmail.com)을 열어 실제 리드가 들어오게 한다(서버 없음, 카드 정보 없음).
 
 ## 배포 시 필요한 것 (승인 후)
 
