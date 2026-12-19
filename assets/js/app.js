@@ -217,6 +217,7 @@
       html = viewDashboard();
     }
     view.innerHTML = html;
+    if (I18N && $('#first-run')) I18N.apply($('#first-run'));
     updateNav();
     window.scrollTo(0, 0);
   }
@@ -402,39 +403,53 @@
     return { monthly: P.PRO_MONTHLY || 19, annual: P.PRO_ANNUAL || 149, url: P.GUMROAD_PRO || 'https://gigglewave54.gumroad.com/l/allergenledger-pro' };
   }
 
+  /* 7th pass: the card follows the language switcher (text in i18n-firstrun.js; English is the fallback) */
+  function frTx() { return I18N ? function (k, v) { return I18N.t(k, v); } : null; }
+
   function firstRunCard(reports) {
     var F = AL.FirstRun;
     if (!F || !F.shouldShow(state.settings)) return '';
     var h = F.headline(reports.map(function (r) { return { id: r.p.id, name: r.p.name, findings: r.v.audit.findings }; }));
+    var tx = frTx();
+    /* allergen names in the chosen language; English keeps the audit's own names */
+    var names = h ? h.allergens.map(function (n, i) {
+      var id = h.allergenIds && h.allergenIds[i];
+      return (I18N && I18N.getLang() !== 'en' && id) ? aName(id) : n;
+    }) : [];
     var title = h
-      ? 'The audit found ' + (h.count === 1 ? 'an allergen' : h.count + ' allergens') + ' missing from a label'
-      : 'The audit has already run on every sample product';
-    var steps = F.steps(h);
-    var where = (steps.length === 3 ? 'Three' : steps.length === 2 ? 'Two' : String(steps.length)) + ' places to look:';
+      ? (h.count === 1 ? trOr('fr.title.one', 'The audit found an allergen missing from a label')
+        : trOr('fr.title.many', 'The audit found {n} allergens missing from a label', { n: h.count }))
+      : trOr('fr.title.none', 'The audit has already run on every sample product');
+    var steps = F.steps(h, tx, names);
+    var where = steps.length === 3 ? trOr('fr.where.3', 'Three places to look:')
+      : steps.length === 2 ? trOr('fr.where.2', 'Two places to look:')
+      : trOr('fr.where.n', '{n} places to look:', { n: steps.length });
     var lead = h
-      ? esc(h.productName) + ': the record says it contains ' + esc(h.allergens.join(', ')) + ', the label does not declare it. ' + where
-      : where;
+      ? esc(trOr('fr.lead', '{product}: the record says it contains {allergens}, the label does not declare it.',
+        { product: h.productName, allergens: names.join(', ') })) + ' ' + esc(where)
+      : esc(where);
     var stepsHtml = steps.map(function (st, i) {
       return '<li><a href="' + esc(st.href) + '" data-first-run="' + esc(st.key) + '"><span class="fr-n">' + (i + 1) + '</span>' +
         '<span><b>' + esc(st.title) + '</b><span class="small muted">' + esc(st.text) + '</span></span></a></li>';
     }).join('');
     var price = proPrices();
     var planHtml;
+    /* fixed text keeps its English here and carries data-i18n; render() runs I18N.apply on the card */
     if (hasPaidPlan()) {
-      planHtml = '<h3>Your Pro licence</h3><p class="small muted">Pro is active on this device. Loading or clearing a sample keeps the licence.</p>';
+      planHtml = '<h3 data-i18n="fr.licence.title">Your Pro licence</h3><p class="small muted" data-i18n="fr.licence.text">Pro is active on this device. Loading or clearing a sample keeps the licence.</p>';
     } else {
       var fit = F.planFit({ materials: state.materials.length, products: state.products.length }, LIMITS.free, LIMITS.pro);
-      planHtml = '<h3>Free or Pro, for your own records</h3>' +
-        '<ul class="fr-plan">' + F.planLines(fit, price).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
-        '<p class="small muted">The sample opens with Pro limits so all of it fits. Clear it and you start on Free.</p>' +
-        '<div class="row tight"><a class="btn btn-primary" href="' + esc(price.url) + '" target="_blank" rel="noopener" data-first-run="pro">Get Pro on Gumroad</a>' +
-        '<button class="btn" data-act="startOwn">Start my own, free</button></div>' +
-        '<p class="small muted" style="margin-top:8px">14-day refund. The licence key is checked on this device, no account.</p>';
+      planHtml = '<h3 data-i18n="fr.plan.title">Free or Pro, for your own records</h3>' +
+        '<ul class="fr-plan">' + F.planLines(fit, price, tx).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
+        '<p class="small muted" data-i18n="fr.plan.note">The sample opens with Pro limits so all of it fits. Clear it and you start on Free.</p>' +
+        '<div class="row tight"><a class="btn btn-primary" href="' + esc(price.url) + '" target="_blank" rel="noopener" data-i18n="fr.plan.buy" data-first-run="pro">Get Pro on Gumroad</a>' +
+        '<button class="btn" data-i18n="fr.plan.startOwn" data-act="startOwn">Start my own, free</button></div>' +
+        '<p class="small muted" style="margin-top:8px" data-i18n="fr.plan.refund">14-day refund. The licence key is checked on this device, no account.</p>';
     }
-    return '<section class="card first-run" id="first-run" aria-label="Sample walkthrough">' +
-      '<button class="btn btn-ghost btn-sm fr-close" data-act="hideFirstRun" aria-label="Hide this guide">Hide</button>' +
+    return '<section class="card first-run" id="first-run" aria-label="' + esc(trOr('fr.aria', 'Sample walkthrough')) + '">' +
+      '<button class="btn btn-ghost btn-sm fr-close" data-i18n="fr.hide" data-i18n-attr="aria-label:fr.hideAria" data-act="hideFirstRun" aria-label="Hide this guide">Hide</button>' +
       '<div class="fr-grid"><div class="fr-main">' +
-      '<div class="eyebrow">Sample workspace · start here</div>' +
+      '<div class="eyebrow" data-i18n="fr.eyebrow">Sample workspace · start here</div>' +
       '<h2>' + esc(title) + '</h2>' +
       '<p class="muted">' + lead + '</p>' +
       '<ol class="fr-steps">' + stepsHtml + '</ol>' +

@@ -83,3 +83,6 @@
   .toc ol { columns: 1; }
   .doc-wrap { padding: 28px 20px 64px; }
 }
+
+/* one-click sample: say what opens, same line as under the landing hero button */
+.cta-card .cta-try { margin: 12px 0 0; font-size: .86rem; color: #b9d3c8; max-width: 60ch; line-height: 1.55; }

@@ -201,4 +201,52 @@
   $$('a[href="app.html?sample=1"]').forEach(function (a) {
     a.addEventListener('click', function () { /* native navigation */ });
   });
+
+  /*
+   * 7th pass: the one-click button, the line under it and the two plan FAQ entries
+   * follow a language the visitor picked in the app (same device), or ?lang=es / ?lang=fr
+   * for a link shared with Spanish or French readers. The link does not change the saved
+   * choice. English stays in the HTML; the rest of the landing page is English for now,
+   * so each translated element gets its own lang attribute. No network, nothing sent.
+   * The FAQ entries are found by their English question (the same text as the
+   * dictionary's English entry), so the markup does not change.
+   */
+  function landingLang(I) {
+    var q = null, saved = null;
+    try { q = new URLSearchParams(window.location.search).get('lang'); } catch (e) { q = null; }
+    try { saved = window.localStorage.getItem(I.STORE_KEY); } catch (e) { saved = null; }
+    var pick = function (l) { l = String(l || '').toLowerCase(); return I.LANGS.indexOf(l) !== -1 ? l : null; };
+    return pick(q) || pick(saved) || I.DEFAULT;
+  }
+
+  function applyLandingLang() {
+    var I = window.AL && window.AL.I18n;
+    if (!I) return null;
+    var l = landingLang(I);
+    if (l === I.DEFAULT) return l;
+    var vars = { monthly: P ? P.PRO_MONTHLY : 19, annual: P ? P.PRO_ANNUAL : 149 };
+    var put = function (n, key) {
+      if (!n || !I.has(key, l)) return;
+      n.textContent = I.t(key, vars, l);
+      n.setAttribute('lang', l);
+    };
+    /* the one-click buttons are found by their English label, like the FAQ entries */
+    $$('a.btn-primary[href="app.html?sample=1"]').forEach(function (a) {
+      var label = a.textContent.trim();
+      if (label === I.t('landing.try', null, 'en')) put(a, 'landing.try');
+      else if (label === I.t('landing.tryEnd', null, 'en')) put(a, 'landing.tryEnd');
+    });
+    put($('.hero p.hero-try'), 'landing.tryNote');
+    ['faq.pro', 'faq.try'].forEach(function (k) {
+      var q = I.t(k + '.q', null, 'en');
+      $$('#faq details.faq').forEach(function (d) {
+        var s = $('summary', d);
+        if (!s || s.textContent.trim() !== q) return;
+        put(s, k + '.q');
+        put($('p', d), k + '.a');
+      });
+    });
+    return l;
+  }
+  applyLandingLang();
 })();

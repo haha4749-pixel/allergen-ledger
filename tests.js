@@ -933,6 +933,83 @@
     eq(box.querySelector('a').textContent, 'Materials');
   });
 
+  /* ============ 9d. first run in Spanish and French (7th pass) ============ */
+  group('First run — ES / FR');
+
+  var FR_KEYS = Object.keys(IN.dicts.en).filter(function (k) { return /^(fr|landing|faq)\./.test(k); });
+  function txFor(l) { return function (k, v) { return IN.t(k, v, l); }; }
+  var FR_PRICES = { monthly: PR.PRO_MONTHLY, annual: PR.PRO_ANNUAL };
+  var FR_FIT = function (m, p) { return FR.planFit({ materials: m, products: p }, { materials: 10, products: 1 }, { materials: 300, products: 30 }); };
+
+  test('first-visit text is in all three languages, translated, with no raw keys', function () {
+    assert(FR_KEYS.length >= 40, FR_KEYS.length + ' keys');
+    FR_KEYS.forEach(function (k) {
+      ['es', 'fr'].forEach(function (l) {
+        assert(typeof IN.dicts[l][k] === 'string' && IN.dicts[l][k].trim() !== '', l + ' ' + k + ' present');
+        assert(IN.dicts[l][k] !== IN.dicts.en[k], l + ' ' + k + ' is translated');
+      });
+    });
+  });
+
+  test('English dictionary text is exactly what first-run.js writes on its own', function () {
+    var en = txFor('en');
+    var h = FR.headline(sampleReports(AL.SAMPLE));
+    deepEq(FR.steps(h, en), FR.steps(h), 'bakery steps');
+    deepEq(FR.steps(null, en), FR.steps(null), 'no gap');
+    var three = { productId: 'x', productName: 'X', allergens: ['Mustard', 'Sulphites', 'Celery'], count: 3, materialId: null };
+    deepEq(FR.steps(three, en), FR.steps(three), 'list of three');
+    [[7, 3], [4, 1], [11, 1], [12, 2], [1, 1]].forEach(function (s) {
+      deepEq(FR.planLines(FR_FIT(s[0], s[1]), FR_PRICES, en), FR.planLines(FR_FIT(s[0], s[1]), FR_PRICES), s.join('/'));
+    });
+  });
+
+  test('Spanish plan card for the bakery sample: real limits, real price, 2 products over Free', function () {
+    var l = FR.planLines(FR_FIT(7, 3), FR_PRICES, txFor('es'));
+    eq(l[0], 'Este ejemplo: 7 materias primas, 3 productos.');
+    assert(l[1].indexOf('Free guarda 10 materias primas y 1 producto,') === 0, l[1]);
+    assert(l[2].indexOf('Pro guarda 300 materias primas y 30 productos por ' + PR.PRO_MONTHLY + ' US$ al mes o ' + PR.PRO_ANNUAL + ' US$ al año.') === 0, l[2]);
+    eq(l[3], 'Un espacio como este supera el límite de Free en 2 productos, así que necesita Pro.');
+    eq(FR.planLines(FR_FIT(4, 1), FR_PRICES, txFor('es'))[3], 'Un espacio de este tamaño cabe en Free.');
+    eq(FR.planLines(FR_FIT(12, 2), FR_PRICES, txFor('es'))[3], 'Un espacio como este supera el límite de Free en 1 producto y 2 materias primas, así que necesita Pro.');
+  });
+
+  test('French plan card for the bakery sample: real limits, real price, 2 products over Free', function () {
+    var l = FR.planLines(FR_FIT(7, 3), FR_PRICES, txFor('fr'));
+    eq(l[0], 'Cet exemple : 7 matières premières, 3 produits.');
+    assert(l[1].indexOf('Free conserve 10 matières premières et 1 produit,') === 0, l[1]);
+    assert(l[2].indexOf('Pro conserve 300 matières premières et 30 produits pour ' + PR.PRO_MONTHLY + ' $ US par mois ou ' + PR.PRO_ANNUAL + ' $ US par an.') === 0, l[2]);
+    eq(l[3], 'Un espace comme celui-ci dépasse la limite de Free de 2 produits, il lui faut donc Pro.');
+    eq(FR.planLines(FR_FIT(11, 1), FR_PRICES, txFor('fr'))[3], 'Un espace comme celui-ci dépasse la limite de Free de 1 matière première, il lui faut donc Pro.');
+  });
+
+  test('Spanish and French steps: same links, allergen names as given, lists joined with y / et', function () {
+    var h = FR.headline(sampleReports(AL.SAMPLE));
+    ['es', 'fr'].forEach(function (lang) {
+      var s = FR.steps(h, txFor(lang), ['Soja']);
+      deepEq(s.map(function (x) { return x.href; }), FR.steps(h).map(function (x) { return x.href; }), lang + ' links');
+      assert(/Soja/.test(s[0].text), lang + ' names the allergen');
+      assert(s[0].title.indexOf(h.productName) !== -1 && s[1].title.indexOf(h.materialName) !== -1, lang + ' product and material');
+      s.forEach(function (x) { assert(!/\{|\bfr\.[a-z]/.test(x.title + x.text), lang + ' no raw text: ' + x.text); });
+    });
+    var three = { productId: 'x', productName: 'X', allergens: ['Mustard', 'Sulphites', 'Celery'], count: 3, materialId: null };
+    assert(FR.steps(three, txFor('es'), ['Mostaza', 'Sulfitos', 'Apio'])[0].text.indexOf('Mostaza, Sulfitos y Apio') !== -1, 'es list');
+    assert(FR.steps(three, txFor('fr'), ['Moutarde', 'Sulfites', 'Céleri'])[0].text.indexOf('Moutarde, Sulfites et Céleri') !== -1, 'fr list');
+    eq(h.allergenIds[0], 'soybeans', 'headline carries the allergen id so the app can name it in the chosen language');
+  });
+
+  test('FAQ in Spanish and French: same limits and price, and buttons named as the visitor sees them', function () {
+    ['es', 'fr'].forEach(function (lang) {
+      var a = IN.t('faq.pro.a', FR_PRICES, lang);
+      ['10 ', '1 ', '300 ', '30 ', PR.PRO_MONTHLY + ' ', PR.PRO_ANNUAL + ' '].forEach(function (n) { assert(a.indexOf(n) !== -1, lang + ' pro answer has ' + n); });
+      assert(!/\{/.test(a), lang + ' price filled in');
+      var t = IN.t('faq.try.a', null, lang);
+      assert(t.indexOf(IN.t('fr.plan.startOwn', null, lang)) !== -1, lang + ' names the walkthrough button as translated');
+      assert(t.indexOf(IN.t('nav.settings', null, lang)) !== -1, lang + ' names the Settings tab as translated');
+      assert(t.indexOf('Clear and start empty') !== -1 && t.indexOf('Delete all data') !== -1, lang + ' quotes the buttons that are still English');
+      assert(/14/.test(t), lang + ' refund window');
+    });
+  });
+
   /* ============ 10. storage ============ */
   group('Storage layer');
 
@@ -1237,6 +1314,151 @@
               assert(js.indexOf('state.settings = keepLicence({') !== -1, 'clear keeps a bought licence');
               assert(js.indexOf('P.GUMROAD_PRO ||') !== -1 && js.indexOf('P.PRO_MONTHLY ||') !== -1, 'card price and link come from pricing.js');
               assert(!/sendBeacon|XMLHttpRequest|fetch\(/.test(js), 'no network calls from the app');
+              return Promise.resolve();
+            });
+          });
+        });
+    })
+    .then(function () {
+      /* 7th pass: ES/FR for the first-visit text, and the guides/compare CTAs say the same as the landing */
+      group('First run — ES / FR on the page, guide and compare CTAs');
+      function getText3(path) {
+        return fetch(path, { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error(path + ' HTTP ' + r.status);
+          return r.text();
+        });
+      }
+      var CTA_PAGES = ['guides/index.html', 'guides/allergen-audit-trail.html', 'guides/allergen-declaration-template.html',
+        'guides/allergen-matrix-template.html', 'guides/allergen-risk-assessment-template.html', 'guides/allergen-spreadsheet-limits.html',
+        'guides/co-packer-allergen-questionnaire.html', 'guides/eu14-us9-allergens.html', 'guides/may-contain-vs-contains.html',
+        'guides/pre-print-allergen-label-check.html', 'guides/recheck-supplier-allergen-declarations.html', 'guides/sesame-major-allergen.html',
+        'guides/shared-lines-cross-contact-records.html', 'guides/supplier-allergen-change-notification.html',
+        'guides/supplier-allergen-questionnaire-template.html', 'guides/supplier-specification-sheet-fields.html',
+        'compare/index.html', 'compare/allergen-records-vs-spec-management-software.html', 'compare/allergen-register-vs-spreadsheet.html'];
+      var px = {};
+      var norm = function (s) { return String(s).replace(/\s+/g, ' ').trim(); };
+      var vars = { monthly: PR.PRO_MONTHLY, annual: PR.PRO_ANNUAL };
+      return Promise.all([getText3('index.html'), getText3('assets/js/landing.js'), getText3('assets/js/app.js'), getText3('app.html'),
+        getText3('assets/css/guides.css')].concat(CTA_PAGES.map(getText3)))
+        .then(function (t) {
+          var P = new DOMParser();
+          px.doc = P.parseFromString(t[0], 'text/html');
+          px.landing = t[1]; px.appJs = t[2]; px.app = P.parseFromString(t[3], 'text/html'); px.guidesCss = t[4];
+          px.pages = t.slice(5);
+        }, function (err) { px.error = err; })
+        .then(function () {
+          function need() { if (px.error) throw px.error; return px.doc; }
+          function faqP(doc, q) {
+            var d = Array.prototype.filter.call(doc.querySelectorAll('#faq details.faq'), function (x) {
+              return x.querySelector('summary').textContent.trim() === q;
+            })[0];
+            assert(d, 'FAQ "' + q + '"');
+            return d.querySelector('p');
+          }
+          return asyncTest('landing: the English dictionary entries are the exact text on the page', function () {
+            var doc = need();
+            eq(norm(doc.querySelector('.hero .hero-cta a.btn-primary').textContent), IN.t('landing.try', null, 'en'));
+            eq(norm(doc.querySelector('.hero p.hero-try').textContent), IN.t('landing.tryNote', null, 'en'));
+            var ends = Array.prototype.filter.call(doc.querySelectorAll('a.btn-primary[href="app.html?sample=1"]'), function (a) {
+              return norm(a.textContent) === IN.t('landing.tryEnd', null, 'en');
+            });
+            eq(ends.length, 1, 'closing button');
+            eq(norm(faqP(doc, IN.t('faq.pro.q', null, 'en')).textContent), IN.t('faq.pro.a', vars, 'en'));
+            eq(norm(faqP(doc, IN.t('faq.try.q', null, 'en')).textContent), IN.t('faq.try.a', null, 'en'));
+            return Promise.resolve();
+          }).then(function () {
+            return asyncTest('landing loads i18n.js and i18n-firstrun.js before landing.js; no network, no tracking', function () {
+              var srcs = Array.prototype.map.call(need().querySelectorAll('script[src]'), function (s) { return s.getAttribute('src'); });
+              var a = srcs.indexOf('assets/js/i18n.js'), b = srcs.indexOf('assets/js/i18n-firstrun.js'), c = srcs.indexOf('assets/js/landing.js');
+              assert(a !== -1 && a < b && b < c, srcs.join(','));
+              assert(!srcs.some(function (s) { return /^https?:|\/\//.test(s); }), 'no remote script');
+              assert(!/fetch\(|XMLHttpRequest|sendBeacon|gtag\(|googletagmanager|google-analytics/i.test(px.landing), 'landing.js stays offline');
+              assert(px.landing.indexOf('localStorage.setItem(I.STORE_KEY') === -1, 'a ?lang= link does not change the saved choice');
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('landing with ?lang=es and ?lang=fr: the five places change language, the rest stays English', function () {
+              var saved = null;
+              try { saved = localStorage.getItem(IN.STORE_KEY); } catch (e) { saved = null; }
+              function open(lang) {
+                return new Promise(function (resolve, reject) {
+                  var f = document.createElement('iframe');
+                  f.style.cssText = 'position:absolute;width:1px;height:1px;left:-9999px';
+                  var timer = setTimeout(function () { reject(new Error(lang + ': landing did not load')); }, 15000);
+                  f.onload = function () { clearTimeout(timer); resolve(f); };
+                  f.src = 'index.html?lang=' + lang + '&nocache=' + Date.now();
+                  document.body.appendChild(f);
+                });
+              }
+              function check(lang) {
+                return open(lang).then(function (f) {
+                  var d = f.contentDocument;
+                  var hero = d.querySelector('.hero .hero-cta a.btn-primary');
+                  eq(norm(hero.textContent), IN.t('landing.try', null, lang), lang + ' hero button');
+                  eq(hero.getAttribute('lang'), lang, lang + ' hero lang attribute');
+                  eq(hero.getAttribute('href'), 'app.html?sample=1', lang + ' same link');
+                  eq(norm(d.querySelector('.hero p.hero-try').textContent), IN.t('landing.tryNote', null, lang), lang + ' note');
+                  var pro = Array.prototype.filter.call(d.querySelectorAll('#faq details.faq summary'), function (s) { return norm(s.textContent) === IN.t('faq.pro.q', null, lang); })[0];
+                  assert(pro, lang + ' Pro question translated');
+                  eq(norm(pro.parentNode.querySelector('p').textContent), IN.t('faq.pro.a', vars, lang), lang + ' Pro answer with the price');
+                  var tr = Array.prototype.filter.call(d.querySelectorAll('#faq details.faq summary'), function (s) { return norm(s.textContent) === IN.t('faq.try.q', null, lang); })[0];
+                  assert(tr && norm(tr.parentNode.querySelector('p').textContent) === IN.t('faq.try.a', null, lang), lang + ' try answer');
+                  var ends = Array.prototype.filter.call(d.querySelectorAll('a.btn-primary[href="app.html?sample=1"]'), function (a) { return norm(a.textContent) === IN.t('landing.tryEnd', null, lang); });
+                  eq(ends.length, 1, lang + ' closing button');
+                  eq(d.querySelectorAll('[lang="' + lang + '"]').length, 7, lang + ' exactly hero button, note, closing button and two FAQ entries');
+                  eq(d.documentElement.getAttribute('lang'), 'en', lang + ' page stays lang=en');
+                  eq(norm(d.querySelector('.hero h1').textContent), norm(need().querySelector('.hero h1').textContent), lang + ' headline untouched');
+                  f.parentNode.removeChild(f);
+                });
+              }
+              return check('es').then(function () { return check('fr'); }).then(function () {
+                var after = null;
+                try { after = localStorage.getItem(IN.STORE_KEY); } catch (e) { after = null; }
+                eq(after, saved, 'saved language unchanged by the link');
+              });
+            });
+          }).then(function () {
+            return asyncTest('app card: fixed text carries data-i18n keys whose English is the text in app.js', function () {
+              var js = px.appJs;
+              var start = js.indexOf('function firstRunCard('), end = js.indexOf('function demoBanner(');
+              assert(start !== -1 && end > start, 'firstRunCard found');
+              var src = js.slice(start, end), n = 0;
+              src.replace(/data-i18n="(fr\.[\w.]+)"[^>]*>([^<]*)</g, function (m, k, txt) {
+                n++; eq(IN.t(k, null, 'en'), txt, k);
+              });
+              assert(n >= 8, n + ' fixed strings keyed');
+              var m2 = 0;
+              src.replace(/data-i18n-attr="aria-label:(fr\.[\w.]+)"[^>]*?aria-label="([^"]*)"|aria-label="([^"]*)" data-i18n-attr="aria-label:(fr\.[\w.]+)"/g, function (m, k1, t1, t2, k2) {
+                m2++; eq(IN.t(k1 || k2, null, 'en'), t1 || t2, k1 || k2);
+              });
+              eq(m2, 1, 'Hide button label');
+              var m3 = 0;
+              src.replace(/trOr\('(fr\.[\w.]+)', '([^']*)'/g, function (m, k, fb) { m3++; eq(IN.t(k, null, 'en'), fb, k); });
+              assert(m3 >= 6, m3 + ' dynamic strings keyed');
+              assert(js.indexOf("if (I18N && $('#first-run')) I18N.apply($('#first-run'));") !== -1, 'render translates the card');
+              assert(src.indexOf('F.steps(h, tx, names)') !== -1 && src.indexOf('F.planLines(fit, price, tx)') !== -1, 'steps and plan lines get the translator');
+              var srcs = Array.prototype.map.call(px.app.querySelectorAll('script[src]'), function (s) { return s.getAttribute('src'); });
+              var i = srcs.indexOf('assets/js/i18n.js'), d = srcs.indexOf('assets/js/i18n-firstrun.js'), a = srcs.indexOf('assets/js/app.js');
+              assert(i !== -1 && i < d && d < a, srcs.join(','));
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('guides and compare: all 19 CTA cards say "Try the sample in one click" and what the click opens', function () {
+              if (px.error) throw px.error;
+              eq(px.pages.length, 19);
+              assert(/\.cta-card \.cta-try \{/.test(px.guidesCss), 'cta-try style');
+              px.pages.forEach(function (html, i) {
+                var name = CTA_PAGES[i];
+                var d = new DOMParser().parseFromString(html, 'text/html');
+                var btn = d.querySelectorAll('.cta-card a[href="../app.html?sample=1"]');
+                eq(btn.length, 1, name + ' one sample button in the CTA card');
+                eq(norm(btn[0].textContent), 'Try the sample in one click', name + ' label');
+                var note = d.querySelector('.cta-card .cta-row + p.cta-try');
+                assert(note, name + ' line under the buttons');
+                assert(/label audit already run/.test(note.textContent) && /soy declaration missing from its cookie label/.test(note.textContent) && /Free and Pro/.test(note.textContent), name + ' says what opens');
+                assert(html.indexOf('Open the sample workspace') === -1, name + ' old label gone');
+                assert(!/gtag\(|googletagmanager|google-analytics|sendBeacon/i.test(html), name + ' no tracking');
+              });
               return Promise.resolve();
             });
           });
