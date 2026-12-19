@@ -692,6 +692,133 @@
     eq(PR.GUMROAD_PRO, 'https://gigglewave54.gumroad.com/l/allergenledger-pro');
   });
 
+  /* ============ 9b. CSV import with row recovery + i18n ============ */
+  group('CSV import — row recovery');
+
+  var CI = AL.CsvImport, IN = AL.I18n, CUI = AL.CsvImportUI;
+  function ciCtx() {
+    var n = 0;
+    return { allergens: A.ALLERGENS, existing: [{ name: 'Butter', supplier: 'Dairy Co' }], today: '2026-12-19', reviewDays: 90,
+      newId: function (p) { return p + '_t' + (++n); }, now: '2026-12-19T00:00:00.000Z' };
+  }
+  var CI_CSV = 'Material,Supplier,Spec date,Contains,May contain\n' +
+    'Wheat flour,Mill A,2026-11-02,Gluten,Soy; Sesame\n' +
+    'Mystery mix,Mix C,2026-10-01,Unicornium,\n' +
+    'Butter,Dairy Co,2026-10-01,Milk,\n' +
+    'Late spec,Mix D,2026-02-30,,';
+
+  test('bad rows are flagged one by one; good rows are not held back', function () {
+    var c = ciCtx();
+    var s = CI.createSession(CI_CSV, AL.ImportSchema.materials(c), c);
+    deepEq(s.rows.map(function (r) { return r.errors.map(function (e) { return e.code; }).join('+') || 'ok'; }), ['ok', 'list', 'duplicateExisting', 'date']);
+    eq(CI.records(s).length, 1);
+  });
+
+  test('fixing cells in place and skipping a row lets the rest import', function () {
+    var c = ciCtx();
+    var s = CI.createSession(CI_CSV, AL.ImportSchema.materials(c), c);
+    CI.setCell(s, 1, 'contains', 'Mustard');
+    CI.skipRow(s, 2, true);
+    CI.setCell(s, 3, 'specDate', '2026-02-28');
+    var sm = CI.summary(s);
+    deepEq([sm.valid, sm.invalid, sm.skipped], [3, 0, 1]);
+    var recs = CI.records(s);
+    eq(recs[1].allergenStates.mustard.status, 'C');
+    eq(recs[0].allergenStates.milk.status, 'CHECK', 'unlisted allergens stay unconfirmed');
+  });
+
+  test('dialog: lists only the bad rows, fixes re-validate on change, imports valid rows', function () {
+    var got = null;
+    var c = ciCtx();
+    CUI.open({ schema: AL.ImportSchema.materials(c), ctx: c, capacity: 10, titleKey: 'csv.title.materials',
+      onImport: function (recs) { got = recs; return Promise.resolve(); } });
+    var root = document.querySelector('.ci-backdrop');
+    assert(root, 'dialog opened');
+    root.querySelector('#ci-text').value = CI_CSV;
+    root.querySelector('[data-ci="check"]').click();
+    eq(root.querySelectorAll('tr[data-ci-tr]').length, 3, 'three rows need attention');
+    eq(root.querySelectorAll('[aria-invalid="true"]').length, 3);
+    var inp = root.querySelector('[data-ci-row="1"][data-ci-key="contains"]');
+    inp.value = 'Celery';
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+    assert(root.querySelector('tr[data-ci-tr="1"] .ci-fixed'), 'row 1 shows Fixed');
+    var skip = root.querySelector('[data-ci-skip="2"]');
+    skip.checked = true;
+    skip.dispatchEvent(new Event('change', { bubbles: true }));
+    var d = root.querySelector('[data-ci-row="3"][data-ci-key="specDate"]');
+    d.value = '2026-02-27';
+    d.dispatchEvent(new Event('change', { bubbles: true }));
+    var btn = root.querySelector('[data-ci="import"]');
+    eq(btn.textContent, 'Import valid rows (3)');
+    root.querySelector('[data-ci="recheck"]').click();
+    eq(root.querySelectorAll('tr[data-ci-tr]').length, 1, 'after Check again only the skipped row stays listed');
+    root.querySelector('[data-ci="import"]').click();
+    assert(got && got.length === 3, 'onImport received the three valid rows');
+    deepEq(got.map(function (m) { return m.name; }), ['Wheat flour', 'Mystery mix', 'Late spec']);
+    CUI.close();
+    assert(!document.querySelector('.ci-backdrop'), 'dialog closed');
+  });
+
+  test('dialog: more valid rows than the plan allows hands over to the limit dialog', function () {
+    var limited = null;
+    var c = ciCtx();
+    CUI.open({ schema: AL.ImportSchema.materials(c), ctx: c, capacity: 0,
+      onImport: function () { throw new Error('must not import'); }, onLimit: function (n, cap) { limited = [n, cap]; } });
+    var root = document.querySelector('.ci-backdrop');
+    root.querySelector('#ci-text').value = 'Material\nSalt\nPepper';
+    root.querySelector('[data-ci="check"]').click();
+    assert(root.querySelector('.ci-cap'), 'capacity note shown');
+    root.querySelector('[data-ci="import"]').click();
+    deepEq(limited, [2, 0]);
+    assert(!document.querySelector('.ci-backdrop'), 'dialog closed before the limit dialog');
+  });
+
+  test('dialog: a missing required column blocks import and says which', function () {
+    var c = ciCtx();
+    CUI.open({ schema: AL.ImportSchema.materials(c), ctx: c, onImport: function () {} });
+    var root = document.querySelector('.ci-backdrop');
+    root.querySelector('#ci-text').value = 'Supplier,Contains\nMill A,Gluten';
+    root.querySelector('[data-ci="check"]').click();
+    assert(/Required column missing: Material/.test(root.textContent), 'missing column named');
+    assert(!root.querySelector('[data-ci="import"]'), 'no import button');
+    CUI.close();
+  });
+
+  group('i18n — EN / ES / FR');
+
+  test('three languages with identical keys and placeholders', function () {
+    var m = IN.missingKeys();
+    deepEq([m.es.missing, m.es.extra, m.fr.missing, m.fr.extra], [[], [], [], []]);
+    Object.keys(IN.dicts.en).forEach(function (k) {
+      var ph = function (s) { return (String(s).match(/\{\w+\}/g) || []).sort().join(' '); };
+      eq(ph(IN.dicts.es[k]), ph(IN.dicts.en[k]), 'es ' + k);
+      eq(ph(IN.dicts.fr[k]), ph(IN.dicts.en[k]), 'fr ' + k);
+    });
+  });
+
+  test('t(): EN default, fallback to EN then the key, interpolation', function () {
+    var before = IN.getLang();
+    eq(IN.setLang('de', { persist: false }), 'en');
+    eq(IN.t('csv.importN', { n: 2 }), 'Import valid rows (2)');
+    IN.setLang('fr', { persist: false });
+    eq(IN.t('csv.importN', { n: 2 }), 'Importer les lignes valides (2)');
+    eq(IN.t('no.such.key'), 'no.such.key');
+    IN.setLang(before, { persist: false });
+  });
+
+  test('apply() translates [data-i18n] text and attributes', function () {
+    var box = document.createElement('div');
+    box.innerHTML = '<a data-i18n="nav.materials">Materials</a><select data-i18n-attr="aria-label:lang.label"></select>';
+    var before = IN.getLang();
+    IN.setLang('es', { persist: false });
+    IN.apply(box);
+    eq(box.querySelector('a').textContent, 'Materias primas');
+    eq(box.querySelector('select').getAttribute('aria-label'), 'Idioma');
+    IN.setLang(before, { persist: false });
+    IN.apply(box);
+    eq(box.querySelector('a').textContent, 'Materials');
+  });
+
   /* ============ 10. storage ============ */
   group('Storage layer');
 

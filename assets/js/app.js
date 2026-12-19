@@ -6,6 +6,8 @@
   'use strict';
 
   var A = AL.Allergens, X = AL.Extract, M = AL.Matrix, S = AL.Store, XLSX = AL.XLSX;
+  var I18N = AL.I18n || null;
+  function tr(key, vars) { return I18N ? I18N.t(key, vars) : key; }
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
@@ -454,6 +456,7 @@
     return '' +
       '<div class="page-head"><div><h1>Materials</h1><div class="sub">' + state.materials.length + ' on file · ' + checkCells + ' unconfirmed allergen cells</div></div>' +
       '<div class="spacer"></div>' +
+      '<button class="btn" data-act="importMaterialsCsv">' + esc(tr('csv.import')) + '</button>' +
       '<button class="btn" data-act="exportMaterialsCsv">Export CSV</button>' +
       '<button class="btn btn-primary" data-act="openMaterialModal">+ New material</button></div>' +
       '<div class="card"><div class="card-head" style="gap:10px;flex-wrap:wrap">' +
@@ -1151,6 +1154,40 @@
       '</div></div>';
   }
 
+  /* CSV import with row-level recovery (csv-import.js + csv-import-ui.js). Bad rows are fixed in the dialog; only valid rows are saved. */
+  function importContext() {
+    return {
+      allergens: A.ALLERGENS,
+      existing: state.materials.map(function (m) { return { name: m.name, supplier: m.supplier }; }),
+      today: today(),
+      reviewDays: state.settings.reviewDays,
+      newId: S.newId,
+      now: new Date().toISOString()
+    };
+  }
+
+  ACTIONS.importMaterialsCsv = function () {
+    if (!AL.CsvImportUI || !AL.ImportSchema) return;
+    var ctx = importContext();
+    AL.CsvImportUI.open({
+      titleKey: 'csv.title.materials',
+      introKey: 'csv.intro.materials',
+      schema: AL.ImportSchema.materials(ctx),
+      ctx: ctx,
+      templateName: 'allergenledger-materials',
+      capacity: Math.max(0, limits().materials - state.materials.length),
+      onLimit: function () { showLimitModal('materials', limits().materials); },
+      toast: toast,
+      download: function (name, text) { download(name, '\ufeff' + text, 'text/csv;charset=utf-8'); },
+      onImport: function (records) {
+        return S.putAll('materials', records).then(function () {
+          records.forEach(function (r) { state.materials.push(r); });
+          if (state.route.name !== 'materials') go('#/materials'); else render();
+        });
+      }
+    });
+  };
+
   function showLimitModal(kind, limit) {
     openModal('<div class="modal-head"><h2>Free plan limit reached</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="closeModal">✕</button></div>' +
       '<div class="modal-body"><p>The Free plan keeps up to <b>' + limit + ' ' + esc(kind) + '</b>. Every feature — label audit, XLSX and CSV export, the print audit report — works on the Free plan inside that limit.</p>' +
@@ -1439,6 +1476,12 @@
 
   function boot() {
     var initialHash = location.hash;
+    if (I18N) {
+      I18N.restore();
+      I18N.mountSwitcher($('#lang-switch'), document);
+      I18N.apply(document);
+      I18N.onChange(function () { if (state.settings) render(); });
+    }
     loadAll().then(function () {
       if (!state.settings) {
         state.settings = { workspace: 'My workspace', plan: 'free', preset: 'eu', reviewDays: 90, customIds: null };
