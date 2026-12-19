@@ -237,7 +237,8 @@
       else if (label === I.t('landing.tryEnd', null, 'en')) put(a, 'landing.tryEnd');
     });
     put($('.hero p.hero-try'), 'landing.tryNote');
-    ['faq.pro', 'faq.try'].forEach(function (k) {
+    /* 0016: the three Product Hunt questions (Quick check, Spanish and French, shared lines) too */
+    ['faq.pro', 'faq.try', 'faq.quick', 'faq.langs', 'faq.line'].forEach(function (k) {
       var q = I.t(k + '.q', null, 'en');
       $$('#faq details.faq').forEach(function (d) {
         var s = $('summary', d);

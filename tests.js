@@ -1620,7 +1620,12 @@
                   eq(csSec.getAttribute('lang'), lang, lang + ' cases section lang attribute');
                   eq(norm(csSec.querySelector('h2').textContent), IN.t('cs.h', null, lang), lang + ' cases heading');
                   assert(csSec.querySelector('[data-cs-case="us-sesame"] [data-cs-after] li[data-kind="MISSING_CONTAINS"][data-allergen="sesame"]'), lang + ' case 1 After computed');
-                  eq(Array.prototype.filter.call(d.querySelectorAll('[lang="' + lang + '"]'), function (n) { return !qcBox.contains(n) && n !== qcBox && !csSec.contains(n) && n !== csSec; }).length, 11, lang + ' exactly hero button, note, closing button, two FAQ entries, the same-maker box (heading, two lines) and the quick check link');
+                  eq(Array.prototype.filter.call(d.querySelectorAll('[lang="' + lang + '"]'), function (n) { return !qcBox.contains(n) && n !== qcBox && !csSec.contains(n) && n !== csSec; }).length, 17, lang + ' exactly hero button, note, closing button, five FAQ entries (0016: +3), the same-maker box (heading, two lines) and the quick check link');
+                  /* 0016: the three Product Hunt FAQ entries (first ten seconds, shared lines, Spanish and French) follow the language too */
+                  ['faq.quick', 'faq.line', 'faq.langs'].forEach(function (k) {
+                    var q = Array.prototype.filter.call(d.querySelectorAll('#faq details.faq summary'), function (s) { return norm(s.textContent) === IN.t(k + '.q', null, lang); })[0];
+                    assert(q && norm(q.parentNode.querySelector('p').textContent) === IN.t(k + '.a', null, lang), lang + ' ' + k + ' translated');
+                  });
                   eq(d.documentElement.getAttribute('lang'), 'en', lang + ' page stays lang=en');
                   eq(norm(d.querySelector('.hero h1').textContent), norm(need().querySelector('.hero h1').textContent), lang + ' headline untouched');
                   f.parentNode.removeChild(f);

@@ -386,6 +386,10 @@ body.has-sticky-cta footer.site { padding-bottom: 96px; }
 .qc-evidence { margin-top: 12px; font-size: .84rem; }
 .qc-evidence h4 { font-size: .8rem; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .qc-evidence ul, .qc-notes { margin: 0; padding-left: 18px; }
+.qc-evidence li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.qc-evidence li[data-kind="may"] { color: var(--ink-2); }
+.qc-ev-for { display: block; font-size: .8rem; color: var(--muted); margin-top: 2px; }
+.qc-ev-for b { color: var(--ink); }
 .qc-notes { margin-top: 10px; font-size: .8rem; color: var(--muted); }
 .qc-next { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: var(--brand-soft); border: 1px solid #cfe5da; font-size: .9rem; }
 .qc-next p { margin: 0 0 10px; }

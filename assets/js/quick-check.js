@@ -12,6 +12,18 @@
  *     sessionStorage (this tab only, removed as soon as the app reads it); never in the address
  *
  * Text comes from i18n-quick.js (EN / ES / FR). English is the fallback.
+ *
+ * 0016 (Product Hunt first visit, ten seconds to value):
+ *   - a fourth one-click example, "line": one real label printed in English, Spanish and French, with
+ *     several allergens in the ingredients and a shared production line ("made on a line that also
+ *     processes …"), the case visitors ask about most
+ *   - the evidence block quotes each sentence once and names what it supports, so a long or
+ *     multilingual label still shows the May contain line instead of three copies of the ingredients
+ *   - a may-contain note explains that a shared line or precautionary statement is cross-contact,
+ *     never an ingredient, and is never turned into Contains
+ *   - a link can open the check already run on an example (?qc=cookie|sauce|snack|line): only the
+ *     example id is ever in the address, never the visitor's text
+ *   - after a click the result is scrolled into view when it starts below the screen (phones)
  */
 (function (root) {
   'use strict';
@@ -21,22 +33,35 @@
   var HANDOFF_KEY = 'allergenledger.quickcheck';
   var EU_ONLY = ['lupin', 'molluscs', 'mustard', 'sulphites', 'celery'];
 
+  /* 0016: one granola bar label as it is printed for export, in three languages; the visitor's
+     language comes first. Several allergens in the ingredients, peanuts and mustard from a shared line. */
+  var LINE = {
+    en: 'EN — Granola bar. Ingredients: rolled oats, wheat flakes, honey, almonds, milk chocolate (sugar, cocoa butter, whole milk powder, soy lecithin), sesame seeds. Made on a line that also processes peanuts and mustard.',
+    es: 'ES — Barrita de granola. Ingredientes: copos de avena, copos de trigo, miel, almendras, chocolate con leche (azúcar, manteca de cacao, leche entera en polvo, lecitina de soja), semillas de sésamo. Elaborado en una línea que también procesa cacahuetes y mostaza.',
+    fr: 'FR — Barre granola. Ingrédients : flocons d\'avoine, flocons de blé, miel, amandes, chocolat au lait (sucre, beurre de cacao, lait entier en poudre, lécithine de soja), graines de sésame. Fabriqué sur une ligne qui utilise aussi des arachides et de la moutarde.'
+  };
+  var EXAMPLE_IDS = ['cookie', 'sauce', 'snack', 'line'];
+  var MAX_QUOTES = 4;
+
   /* one-click examples, written in each language so the parser is shown on real wording */
   var EXAMPLES = {
     en: {
       cookie: 'Ingredients: wheat flour, butter (milk), sugar, chocolate chips (sugar, cocoa mass, soy lecithin), free-range egg, salt. Allergens: contains wheat, milk, egg and soy. May contain peanuts and tree nuts.',
       sauce: 'Teriyaki sauce. Ingredients: water, soy sauce (soybeans, wheat, salt), sugar, rice vinegar, garlic, sesame oil. Produced in a facility that also handles mustard and celery.',
-      snack: 'Seafood crackers. Ingredients: tapioca starch, shrimp (crustaceans) 18%, palm oil, sugar, salt. Free from gluten.'
+      snack: 'Seafood crackers. Ingredients: tapioca starch, shrimp (crustaceans) 18%, palm oil, sugar, salt. Free from gluten.',
+      line: LINE.en + '\n' + LINE.es + '\n' + LINE.fr
     },
     es: {
       cookie: 'Ingredientes: harina de trigo, mantequilla, azúcar, chocolate (azúcar, cacao, lecitina de soja), huevo, sal. Puede contener cacahuete y avellana.',
       sauce: 'Salsa teriyaki. Ingredientes: agua, salsa de soja (soja, trigo, sal), azúcar, vinagre de arroz, ajo, aceite de sésamo. Puede contener trazas de mostaza.',
-      snack: 'Galletas de marisco. Ingredientes: almidón de tapioca, gamba 18 %, aceite de palma, azúcar, sal. No contiene gluten.'
+      snack: 'Galletas de marisco. Ingredientes: almidón de tapioca, gamba 18 %, aceite de palma, azúcar, sal. No contiene gluten.',
+      line: LINE.es + '\n' + LINE.en + '\n' + LINE.fr
     },
     fr: {
       cookie: 'Ingrédients : farine de blé, beurre, sucre, chocolat (sucre, cacao, lécithine de soja), œuf, sel. Peut contenir arachide et noisette.',
       sauce: 'Sauce teriyaki. Ingrédients : eau, sauce soja (soja, blé, sel), sucre, vinaigre de riz, ail, huile de sésame. Peut contenir des traces de moutarde.',
-      snack: 'Crackers de la mer. Ingrédients : amidon de tapioca, crevette 18 %, huile de palme, sucre, sel. Ne contient pas de gluten.'
+      snack: 'Crackers de la mer. Ingrédients : amidon de tapioca, crevette 18 %, huile de palme, sucre, sel. Ne contient pas de gluten.',
+      line: LINE.fr + '\n' + LINE.en + '\n' + LINE.es
     }
   };
 
@@ -155,17 +180,43 @@
     }).join('') + '</ul>';
   }
 
+  /*
+   * quotes(r) → [{ text, kind: 'contains'|'may', ids: [EU 14 ids it supports] }]
+   * Each sentence once (a multilingual label repeats the same facts), in the order first met on the
+   * EU 14 list; at most MAX_QUOTES, and May contain sentences keep up to two places so the shared-line
+   * statement is always quoted next to the ingredients.
+   */
+  function quotes(r) {
+    var by = {}, order = [];
+    r.eu.forEach(function (row) {
+      if (!row.status) return;
+      row.evidence.forEach(function (e) {
+        var kind = e.kind === 'may' ? 'may' : 'contains';
+        var key = kind + '|' + e.text;
+        if (!by[key]) { by[key] = { text: e.text, kind: kind, ids: [] }; order.push(key); }
+        if (by[key].ids.indexOf(row.id) === -1) by[key].ids.push(row.id);
+      });
+    });
+    var all = order.map(function (k) { return by[k]; });
+    var may = all.filter(function (q) { return q.kind === 'may'; });
+    var con = all.filter(function (q) { return q.kind !== 'may'; });
+    var keepMay = Math.min(may.length, 2, MAX_QUOTES);
+    var keepCon = Math.min(con.length, MAX_QUOTES - keepMay);
+    keepMay = Math.min(may.length, MAX_QUOTES - keepCon);
+    return con.slice(0, keepCon).concat(may.slice(0, keepMay));
+  }
+
   /* result panel: verdict, FDA Big 9, EU 14, evidence, notes, and the next step (app / Pro) */
   function renderHtml(r, l, links) {
     links = links || {};
     if (r.verdict === 'empty') return '<p class="qc-verdict" data-verdict="empty">' + esc(verdictText(r, l)) + '</p>';
-    var ev = [];
-    r.eu.forEach(function (row) {
-      row.evidence.forEach(function (e) {
-        if (ev.length < 4) ev.push('<li><b>' + esc(allergenName(row.id, 'eu', l)) + '</b> (' + esc(t('qc.s.' + (e.kind === 'may' ? 'M' : 'C'), null, l)) + '): “' + esc(e.text) + '”</li>');
-      });
+    var ev = quotes(r).map(function (q) {
+      var s = q.kind === 'may' ? 'M' : 'C';
+      return '<li data-kind="' + q.kind + '">“' + esc(q.text) + '” <span class="qc-ev-for"><b>' + esc(t('qc.s.' + s, null, l)) + ':</b> ' +
+        esc(joinList(q.ids.map(function (id) { return allergenName(id, 'eu', l); }), l)) + '</span></li>';
     });
     var notes = [];
+    if (r.counts.eu.M) notes.push(t('qc.n.may', null, l));
     if (r.euOnly.length) notes.push(t('qc.n.euOnly', { list: joinList(r.euOnly.map(function (id) { return allergenName(id, 'eu', l); }), l) }, l));
     if (r.freeFrom.length) notes.push(t('qc.n.freeFrom', { list: joinList(r.freeFrom.map(function (id) { return allergenName(id, 'eu', l); }), l) }, l));
     if (r.truncated) notes.push(t('qc.n.truncated', { n: MAX_CHARS }, l));
@@ -212,6 +263,14 @@
     return q || (i.LANGS.indexOf(saved) !== -1 ? saved : i.DEFAULT);
   }
 
+  /* ?qc=<example id> on the landing: open the check already run on that example (never free text) */
+  function linkedExample(search) {
+    var v = null;
+    try { v = new URLSearchParams(String(search || '')).get('qc'); } catch (e) { v = null; }
+    v = String(v || '').toLowerCase();
+    return EXAMPLE_IDS.indexOf(v) !== -1 ? v : null;
+  }
+
   function mount(box) {
     var doc = root.document;
     if (!box || !doc) return null;
@@ -246,10 +305,27 @@
       out.hidden = false;
     }
 
+    /* on a phone the result starts below the fold: bring its first line up after a click */
+    function reveal() {
+      if (!out.getBoundingClientRect || !out.scrollIntoView) return false;
+      var h = root.innerHeight || 0, top = out.getBoundingClientRect().top;
+      if (!h || top < h - 80) return false;
+      var calm = false;
+      try { calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { calm = false; }
+      out.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+      return true;
+    }
+
+    function tryExample(id) {
+      state.example = id;
+      input.value = example(id, state.lang);
+      run();
+    }
+
     box.addEventListener('click', function (e) {
       var ex = e.target.closest('[data-qc-example]');
-      if (ex) { e.preventDefault(); state.example = ex.getAttribute('data-qc-example'); input.value = example(state.example, state.lang); run(); return; }
-      if (e.target.closest('[data-qc-run]')) { e.preventDefault(); run(); return; }
+      if (ex) { e.preventDefault(); tryExample(ex.getAttribute('data-qc-example')); reveal(); return; }
+      if (e.target.closest('[data-qc-run]')) { e.preventDefault(); run(); reveal(); return; }
       var lb = e.target.closest('[data-qc-lang]');
       if (lb) {
         e.preventDefault();
@@ -272,12 +348,14 @@
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
     });
     paintStatic();
-    return { state: state, run: run };
+    var linked = linkedExample(root.location ? root.location.search : '');
+    if (linked) tryExample(linked);
+    return { state: state, run: run, linked: linked };
   }
 
   NS.QuickCheck = {
-    MAX_CHARS: MAX_CHARS, HANDOFF_KEY: HANDOFF_KEY, EU_ONLY: EU_ONLY, EXAMPLES: EXAMPLES,
-    check: check, verdictText: verdictText, renderHtml: renderHtml, allergenName: allergenName,
+    MAX_CHARS: MAX_CHARS, HANDOFF_KEY: HANDOFF_KEY, EU_ONLY: EU_ONLY, EXAMPLES: EXAMPLES, EXAMPLE_IDS: EXAMPLE_IDS,
+    check: check, verdictText: verdictText, renderHtml: renderHtml, allergenName: allergenName, quotes: quotes, linkedExample: linkedExample,
     example: example, handoff: handoff, take: take, mount: mount, pageLang: pageLang
   };
 
