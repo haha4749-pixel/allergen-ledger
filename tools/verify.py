@@ -394,7 +394,8 @@ def run():
         for slug in GUIDE_SLUGS:
             page.goto(BASE + "guides/" + slug, wait_until="load")
             body = page.inner_text("main")
-            h1s = page.locator("h1").count()
+            # guides in EN/ES/FR carry one h1 per language block (ES/FR hidden), so count the visible one
+            h1s = page.locator("h1:visible").count()
             check(f"guide {slug} renders", h1s == 1 and "not legal advice" in body.lower() and len(body) > 2500,
                   f"h1={h1s}, chars={len(body)}")
             check(f"guide {slug} links back to the guides index",
