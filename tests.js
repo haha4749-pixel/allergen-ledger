@@ -566,6 +566,81 @@
     });
   });
 
+  /* ============ 9a. industry sample packs ============ */
+  group('Sample packs');
+
+  var SP = AL.SamplePacks;
+  var PACK_DAY = '2026-12-19';
+  function packMap(w) { var o = {}; w.materials.forEach(function (m) { o[m.id] = m; }); return o; }
+
+  test('four packs, bakery first and identical to the original sample', function () {
+    deepEq(SP.list().map(function (p) { return p.id; }), ['bakery', 'sauces', 'chocolate', 'meals']);
+    var b = SP.build('bakery', PACK_DAY);
+    deepEq(b.materials, AL.SAMPLE.materials, 'materials');
+    deepEq(b.products, AL.SAMPLE.products, 'products');
+    eq(b.settings.samplePack, 'bakery');
+    eq(SP.has('nope'), false);
+  });
+
+  test('every pack product references a material in the same pack', function () {
+    ['sauces', 'chocolate', 'meals'].forEach(function (id) {
+      var w = SP.build(id, PACK_DAY), map = packMap(w);
+      assert(w.materials.length >= 4 && w.products.length >= 2, id + ' size');
+      w.products.forEach(function (p) {
+        p.materials.forEach(function (i) { assert(map[i.materialId], id + ': ' + p.name + ' -> ' + i.materialId); });
+      });
+    });
+  });
+
+  test('pack allergen states are exactly what the extractor finds in the spec text', function () {
+    ['sauces', 'chocolate', 'meals'].forEach(function (id) {
+      SP.build(id, PACK_DAY).materials.forEach(function (m) {
+        var r = X.extract(m.rawText);
+        A.allIds.forEach(function (aid) {
+          var st = m.allergenStates[aid].status;
+          if (r.hits[aid]) eq(st, r.hits[aid].status, m.name + ' ' + aid);
+          else assert(st === 'N' || st === 'CHECK', m.name + ' ' + aid + ' is ' + st);
+        });
+        Object.keys(m.evidence).forEach(function (aid) {
+          var body = m.rawText.replace(/\u2014/g, '-');
+          m.evidence[aid].forEach(function (e) {
+            assert(body.indexOf(e.text) !== -1, m.name + ': quote comes from the spec');
+            assert(e.text !== body.split('\n')[0], m.name + ': the title line is not quoted as evidence');
+          });
+        });
+      });
+    });
+  });
+
+  test('each pack shows one label that holds up and one with a missing declaration', function () {
+    var ids = A.idsForPreset('eu');
+    ['sauces', 'chocolate', 'meals'].forEach(function (id) {
+      var w = SP.build(id, PACK_DAY), map = packMap(w);
+      var verdicts = w.products.map(function (p) {
+        var c = M.rollup(p, map, ids);
+        return M.audit({ product: p, computed: c, labelStates: p.labelStates || {}, materialsById: map, allergenIds: ids, today: PACK_DAY, reviewDays: 90, preset: 'eu' }).verdict;
+      });
+      assert(verdicts.indexOf('critical') !== -1, id + ' has a critical finding: ' + verdicts.join(','));
+      assert(verdicts.some(function (v) { return v === 'clear' || v === 'review'; }), id + ' has a label that holds up: ' + verdicts.join(','));
+    });
+  });
+
+  test('spec dates follow the load date: one spec past review, the rest current, on any day', function () {
+    ['2026-12-19', '2027-06-30', '2028-02-29'].forEach(function (day) {
+      ['sauces', 'chocolate', 'meals'].forEach(function (id) {
+        var stale = SP.build(id, day).materials.filter(function (m) { return M.specAge(m, day, 90).stale; });
+        eq(stale.length, 1, id + ' on ' + day);
+      });
+    });
+  });
+
+  test('packs are fresh copies and the original sample is never modified', function () {
+    var before = JSON.stringify(AL.SAMPLE);
+    var a = SP.build('bakery', PACK_DAY); a.materials[0].name = 'CHANGED';
+    var s = SP.build('sauces', PACK_DAY); s.materials[0].name = 'CHANGED';
+    eq(JSON.stringify(AL.SAMPLE), before);
+    assert(SP.build('sauces', PACK_DAY).materials[0].name !== 'CHANGED');
+  });
   /* ============ 9b. landing pricing copy and phone CTA rules ============ */
   group('Landing — pricing copy');
 

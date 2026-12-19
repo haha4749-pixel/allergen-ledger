@@ -320,7 +320,18 @@
       '<button class="btn" data-act="openMaterialModal">Start with my own spec</button>' +
       '</div>' +
       '<p class="small muted" style="margin-top:16px">The sample uses invented suppliers and specs so you can see the whole flow in 30 seconds.</p>' +
+      samplePackPicker('Or open a sample that looks like your kitchen') +
       '</div>';
+  }
+
+  /* Industry sample packs (assets/js/sample-packs.js). Invented suppliers; spec dates are set relative to today. */
+  function samplePackPicker(title) {
+    var P = AL.SamplePacks;
+    if (!P) return '';
+    return '<div class="pack-picker"><h4>' + esc(title) + '</h4><div class="pack-grid">' +
+      P.list().map(function (p) {
+        return '<button type="button" class="pack" data-act="loadPack" data-id="' + esc(p.id) + '"><b>' + esc(p.label) + '</b><span>' + esc(p.blurb) + '</span></button>';
+      }).join('') + '</div></div>';
   }
 
   function viewDashboard() {
@@ -1129,6 +1140,7 @@
       '<button class="btn" data-act="importBackup">Import JSON</button>' +
       '<button class="btn" data-act="loadSample">Load sample data</button>' +
       '<button class="btn btn-danger" data-act="clearData">Delete all data</button></div>' +
+      samplePackPicker('Sample packs by trade (replace this workspace)') +
       '<p class="field-hint" style="margin-top:10px">Storage: ' + (S._isMemoryFallback() ? '<b>in-memory fallback</b> (private mode?) — data will be lost when the tab closes' : '<b>IndexedDB</b> on this device') + '.</p>' +
       '</div></div>' +
       '<div class="card"><div class="card-head"><h2>About this build</h2></div><div class="card-body small muted">' +
@@ -1208,8 +1220,14 @@
     input.click();
   };
 
-  ACTIONS.loadSample = function () {
-    var sample = AL.SAMPLE;
+  ACTIONS.loadPack = function (el) {
+    var id = el && el.getAttribute('data-id');
+    if (state.materials.length && !window.confirm('Replace this workspace with the sample pack? Export a JSON backup first if you need to keep it.')) return null;
+    return ACTIONS.loadSample(null, id);
+  };
+
+  ACTIONS.loadSample = function (el, packId) {
+    var sample = (packId && AL.SamplePacks && AL.SamplePacks.has(packId)) ? AL.SamplePacks.build(packId, today()) : AL.SAMPLE;
     var chain = S.clearAll().then(function () {
       return S.putAll('materials', JSON.parse(JSON.stringify(sample.materials)));
     }).then(function () {
@@ -1333,7 +1351,8 @@
 
     products.forEach(function (p) {
       var v = productVerdict(p);
-      parts.push('<h2>' + esc(p.name) + (p.sku ? ' (' + esc(p.sku) + ')' : '') + '</h2>');
+      /* one product per section: each product after the first starts on a new page in print */
+      parts.push('<section class="rep-product"><h2>' + esc(p.name) + (p.sku ? ' (' + esc(p.sku) + ')' : '') + '</h2>');
       parts.push('<div style="font-size:10px;margin-bottom:4px">Verdict: <b>' + esc(v.audit.verdict.toUpperCase()) + '</b> · ' +
         'critical ' + v.audit.counts.critical + ' · high ' + v.audit.counts.high + ' · review ' + v.audit.counts.medium + ' · notes ' + v.audit.counts.low + '</div>');
       parts.push('<table><thead><tr><th>Allergen</th>' + ids.map(function (id) { return '<th>' + esc(A.displayName(id, preset())) + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -1364,6 +1383,7 @@
             '<td>' + esc(m.specDate || '—') + '</td><td>' + (age.days == null ? '—' : age.days) + '</td><td>' + esc(age.nextReview || '—') + '</td>' +
             '<td style="text-align:left">' + esc(list || 'none') + '</td></tr>';
         }).join('') + '</tbody></table>');
+      parts.push('</section>');
     });
 
     parts.push('<div class="rep-note">C = contains · M = may contain / shared facility · N = none (confirmed per material) · CHECK = not confirmed. ' +
@@ -1375,15 +1395,37 @@
   ACTIONS.printAudit = function (el) {
     var p = productById(el.getAttribute('data-id'));
     if (!p) return;
-    $('#print-area').innerHTML = reportHtml([p], 'Allergen audit — ' + p.name);
+    fillPrintArea(reportHtml([p], 'Allergen audit — ' + p.name));
     window.print();
   };
 
   ACTIONS.printAllAudit = function () {
     if (!state.products.length) { toast('No products to print', true); return; }
-    $('#print-area').innerHTML = reportHtml(state.products, 'Allergen matrix & audit report');
+    fillPrintArea(reportHtml(state.products, 'Allergen matrix & audit report'));
     window.print();
   };
+
+  function fillPrintArea(html) {
+    var area = $('#print-area');
+    area.innerHTML = html;
+    area.setAttribute('data-filled', '1');
+  }
+
+  /* Ctrl+P / the browser menu used to print a blank page (the app view is hidden in print and the report area was empty).
+     Now it prints the full report, or a one-line note when there is nothing to print. */
+  window.addEventListener('beforeprint', function () {
+    var area = $('#print-area');
+    if (!area || area.getAttribute('data-filled') === '1' || !state.settings) return;
+    area.innerHTML = state.products.length
+      ? reportHtml(state.products, 'Allergen matrix & audit report')
+      : '<p>No products yet. Add a product (or load a sample) to print the allergen matrix and audit report.</p>';
+  });
+  window.addEventListener('afterprint', function () {
+    var area = $('#print-area');
+    if (!area) return;
+    area.innerHTML = '';
+    area.removeAttribute('data-filled');
+  });
 
   /* ---------------- boot ---------------- */
 
@@ -1405,8 +1447,10 @@
       if (!state.settings.preset) state.settings.preset = 'eu';
       if (!state.settings.reviewDays) state.settings.reviewDays = 90;
       var params = new URLSearchParams(location.search);
-      if (params.get('sample') === '1' && !state.materials.length) {
-        return ACTIONS.loadSample().then(function () {
+      /* ?sample=1 opens the bakery sample; ?sample=<pack id> opens an industry pack. Existing data is never replaced from a link. */
+      var samplePack = params.get('sample');
+      if (samplePack && !state.materials.length && (samplePack === '1' || (AL.SamplePacks && AL.SamplePacks.has(samplePack)))) {
+        return ACTIONS.loadSample(null, samplePack === '1' ? null : samplePack).then(function () {
           if (initialHash && initialHash !== '#/' && initialHash !== '#/dashboard') location.hash = initialHash;
         });
       }

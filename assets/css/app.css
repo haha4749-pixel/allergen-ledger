@@ -353,19 +353,32 @@ table.matrix td { border-bottom: 1px solid var(--line); }
 /* ---------- print report ---------- */
 #print-area { display: none; }
 
+/* A4 landscape (the matrix has 14 allergen columns). Wider bottom margin for the page number;
+   margin boxes are ignored by browsers that do not support them. */
+@page {
+  size: A4 landscape;
+  margin: 12mm 12mm 15mm;
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #555; }
+}
 @media print {
-  body { background: #fff; }
+  body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .appbar, main.shell, .appfoot, .toast, .modal-backdrop { display: none !important; }
   #print-area { display: block; padding: 0; font-size: 11px; color: #000; }
-  #print-area h1 { font-size: 20px; }
-  #print-area h2 { font-size: 14px; margin-top: 18px; }
-  #print-area table { width: 100%; border-collapse: collapse; }
-  #print-area th, #print-area td { border: 1px solid #999; padding: 3px 5px; font-size: 10px; text-align: center; }
+  #print-area h1 { font-size: 20px; margin: 0 0 2px; }
+  #print-area h2 { font-size: 14px; margin-top: 18px; break-after: avoid; page-break-after: avoid; }
+  #print-area table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  #print-area th, #print-area td { border: 1px solid #999; padding: 3px 5px; font-size: 10px; text-align: center; overflow-wrap: anywhere; }
   #print-area th { background: #eee; }
-  #print-area .rep-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #000; padding-bottom: 6px; }
-  #print-area .rep-note { margin-top: 14px; font-size: 9px; color: #333; border-top: 1px solid #999; padding-top: 6px; }
-  #print-area .rep-finding { margin: 3px 0; }
-  @page { size: A4 landscape; margin: 12mm; }
+  /* header rows repeat on every page; a row is never cut in half */
+  #print-area thead { display: table-header-group; }
+  #print-area tr, #print-area td, #print-area th { break-inside: avoid; page-break-inside: avoid; }
+  #print-area .rep-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #000; padding-bottom: 6px; break-after: avoid; page-break-after: avoid; }
+  /* each product after the first starts on its own page, so one product's audit can be handed over on its own */
+  #print-area .rep-product + .rep-product { break-before: page; page-break-before: always; }
+  #print-area .rep-product > h2:first-child { margin-top: 10px; }
+  #print-area .rep-note { margin-top: 14px; font-size: 9px; color: #333; border-top: 1px solid #999; padding-top: 6px; break-inside: avoid; page-break-inside: avoid; }
+  #print-area .rep-finding { margin: 3px 0; break-inside: avoid; page-break-inside: avoid; }
+  #print-area p { orphans: 3; widows: 3; }
 }
 
 /* ---------- responsive ---------- */
@@ -406,3 +419,13 @@ table.matrix td { border-bottom: 1px solid var(--line); }
   .btn { min-height: 44px; }
   .btn-sm { min-height: 40px; }
 }
+
+/* ---------- sample packs ---------- */
+.pack-picker { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; text-align: left; }
+.pack-picker h4 { margin: 0 0 8px; font-size: .92rem; color: var(--ink); }
+.pack-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pack { display: grid; gap: 3px; text-align: left; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font: inherit; color: var(--ink); }
+.pack:hover, .pack:focus-visible { border-color: var(--brand); outline: none; box-shadow: 0 0 0 3px var(--brand-soft); }
+.pack b { font-size: .9rem; }
+.pack span { font-size: .8rem; color: var(--muted); line-height: 1.4; }
+@media (max-width: 760px) { .pack-grid { grid-template-columns: 1fr; } }

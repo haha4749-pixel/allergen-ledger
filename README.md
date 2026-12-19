@@ -30,11 +30,12 @@ assets/js/matrix.js      제품 롤업 · 라벨 대조 · 스펙 경과일 · C
 assets/js/xlsx.js        의존성 없는 XLSX 작성기(store-only ZIP)
 assets/js/store.js       IndexedDB (+ 메모리 폴백) · JSON 백업/복원
 assets/js/sample-data.js 가상 샘플 워크스페이스(7 소재 · 3 제품)
+assets/js/sample-packs.js 업종별 원클릭 샘플 팩(베이커리=기존 샘플·소스·초콜릿·간편식/수산, 스펙일은 불러온 날 기준)
 assets/js/app.js         앱 UI/라우터
 assets/js/landing.js     랜딩 인터랙션(가격 토글·얼리액세스 모달·휴대폰 하단 CTA 바)
 assets/js/pricing.js     랜딩 가격 문구 계산(연간 절약액)·휴대폰 하단 바 표시 규칙(순수 함수, 테스트 대상)
 assets/vendor/           PDF.js 3.11.174 (오프라인 로컬 번들, Apache-2.0)
-tests.html + tests.js    브라우저에서 실행되는 자동 테스트 84건(랜딩 가격 문구·모바일 마크업 15건 포함)
+tests.html + tests.js    브라우저에서 실행되는 자동 테스트 90건(랜딩 가격 문구·모바일 마크업 15건, 업종별 샘플 팩 6건 포함)
 tools/run_tests.py       테스트 러너(로컬 서버 + 헤드리스 Chromium)
 tools/verify.py          E2E 검증 90항목(렌더링·플로우·내보내기·인쇄 PDF·모바일)
 qa/                      검증 산출물(스크린샷·CSV·XLSX·백업·감사 PDF·결과 JSON)
@@ -54,7 +55,7 @@ cd work && python3 -m http.server 8000
 ## 검증 결과 (2026-12-17)
 
 ```
-python3 tools/run_tests.py     →  84/84 통과 (추출·롤업·라벨 대조·경과일·CSV·XLSX·IndexedDB·랜딩 가격/모바일)
+python3 tools/run_tests.py     →  90/90 통과 (추출·롤업·라벨 대조·경과일·CSV·XLSX·IndexedDB·랜딩 가격/모바일·샘플 팩)
 python3 tools/verify.py        →  116/116 통과 (가이드 15페이지·법적 페이지 4장·전체 내부 링크·sitemap·JS 오류 0건·og 카드 포함)
 ```
 
