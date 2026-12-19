@@ -465,7 +465,7 @@
       <div class="eyebrow">Questions</div>
       <h2>Straight answers</h2>
     </div>
-    <details class="faq" open>
+    <details class="faq" id="faq-uploads" open>
       <summary>Does it upload my supplier specs anywhere?</summary>
       <p>No. There is no backend. The page, the parser and the PDF reader all run in your browser, and the data is stored in this browser's IndexedDB until you export or delete it. You can load the app, switch off the network, and keep working.</p>
     </details>
@@ -481,31 +481,31 @@
       <summary>Does it read Spanish and French labels?</summary>
       <p>Yes. The Quick check, the app with its printed audit report, and two of the guides switch between English, Spanish and French, and the parser reads allergen words in all three. A label printed in three languages is read as one: each allergen is listed once, and the sentence from every language is kept as evidence.</p>
     </details>
-    <details class="faq">
+    <details class="faq" id="faq-legal">
       <summary>Is this legal or regulatory advice?</summary>
       <p>No, and it is not marketed as such. AllergenLedger is a document workbench: it extracts what a spec says, keeps the quote, rolls up the matrix and compares the label. The judgement — and the sign-off — stays with your QA function and your regulator's current guidance.</p>
     </details>
-    <details class="faq">
+    <details class="faq" id="faq-accuracy">
       <summary>How accurate is the allergen detection?</summary>
       <p>It is rule-based, not a language model: a dictionary of EU 14 / US 9 terms across English, Korean and several supplier languages, with context rules that separate “contains” from “may contain” and from “free from”. It is deliberately conservative: it proposes candidates and never confirms them. Anything it misses stays <b>?</b>, which is visible, rather than silently “none”.</p>
     </details>
-    <details class="faq">
+    <details class="faq" id="faq-pro">
       <summary>What does Pro unlock that Free does not?</summary>
       <p>Room, nothing else. Free keeps 10 materials and 1 product; Pro keeps 300 materials and 30 products for $19/month or $149/year. The label audit, XLSX and CSV export, the print audit report and the JSON backup are the same on both plans. Change history is on the roadmap, not in this build.</p>
     </details>
-    <details class="faq">
+    <details class="faq" id="faq-try">
       <summary>Can I try it before paying?</summary>
       <p>Yes. The sample workspace opens with Pro limits, so you can work through all of its products, run the label audit and print the report. When you are ready for your own records, clear the sample (Start my own in the walkthrough, Clear and start empty in the sample banner, or Settings → Backup &amp; restore → Delete all data) and you are on the Free plan. If you buy Pro and it does not fit, there is a 14-day refund.</p>
     </details>
-    <details class="faq">
+    <details class="faq" id="faq-scanned-pdf">
       <summary>Can it read a scanned PDF?</summary>
       <p>Not yet. Text-based PDFs are read on your device. For a scanned spec, paste the text or ask the supplier for the text version — OCR is on the roadmap, not in this build.</p>
     </details>
-    <details class="faq">
+    <details class="faq" id="faq-storage">
       <summary>What happens if my browser storage is cleared?</summary>
       <p>You lose the workspace unless you exported a backup. Settings → Backup &amp; restore → Export JSON saves every material, product and setting in one file; Import JSON on the same screen restores it and replaces what is in the browser. The app does not remind you on a schedule, so export after each review. Loading a sample pack over your data or deleting the workspace asks you to confirm first and suggests a backup. Import CSV only adds materials to the current workspace. Moving to a new computer is the same JSON file.</p>
     </details>
-    <details class="faq">
+    <details class="faq" id="faq-lists">
       <summary>Which allergen lists are included?</summary>
       <p>EU 14 (Annex II, including sesame and sulphites) and US 9 (FALCPA major allergens plus sesame since 2023). You can switch the view per workspace and build a custom list if your customer's specification sheet differs.</p>
     </details>
@@ -597,5 +597,6 @@
 <script src="assets/js/matrix.js"></script>
 <script src="assets/js/i18n-cases.js"></script>
 <script src="assets/js/cases.js"></script>
+<script src="assets/js/launch-links.js"></script>
 </body>
 </html>

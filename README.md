@@ -55,6 +55,11 @@ cd work && python3 -m http.server 8000
 
 안내 카드는 앱 상단 언어 선택(English·Español·Français)을 따른다(문구는 `assets/js/i18n-firstrun.js`, 영어는 기존 문구 그대로). 랜딩의 1클릭 버튼 2개·그 아래 안내 한 줄·요금 FAQ 2개는 앱에서 고른 언어, 또는 `index.html?lang=es` / `?lang=fr` 링크로 스페인어·프랑스어가 된다(링크는 저장된 선택을 바꾸지 않음, 나머지 랜딩은 아직 영어). guides/·compare/ 19쪽의 샘플 버튼도 랜딩과 같은 "Try the sample in one click"과 클릭하면 무엇이 열리는지 한 줄로 통일했다.
 
+## 런칭 당일 점검 (0017, 2026-12-21 Product Hunt)
+
+- `assets/js/launch-links.js`: 공유 링크에 다른 사이트가 붙이는 파라미터(`?ref=producthunt` 를 `&` 나 두 번째 `?` 로 붙인 경우)가 있어도 `?qc=line` 예시 결과·`?lang=es|fr`·`#quick-check` 가 그대로 동작하고, `?qc=` 만 있으면 Quick check 상자를 화면 위로 올린다. FAQ 11개 모두 id(`#faq-pro` 등)가 있고, 그 앵커로 들어오거나 해시가 바뀌거나 페이지 안 링크를 누르면 해당 질문이 열린 채 헤더 아래에 놓인다.
+- 앱 Settings → Plan 의 라이선스 칸은 Enter 로도 활성화되고, 도움말의 "Settings → Plan" 은 `app.html#/settings` 로 바로 연결된다.
+- `node tools/launch_smoke.js` (이 폴더, 네트워크 없음) / `node tools/launch_smoke.js --live` (라이브 GET 만): 유입 링크·ES/FR·FAQ 앵커·Get Pro→#pricing→Gumroad 단일 링크·키 활성화·추적 코드 0 을 PASS/FAIL 로 보여 준다. 당일 시간표는 `tools/launch-day-checklist.md`.
 ## 검증 결과 (2026-12-17)
 
 ```

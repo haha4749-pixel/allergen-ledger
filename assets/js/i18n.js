@@ -68,7 +68,9 @@
   /* 0010: ?lang=es / ?lang=fr on a shared link (a guide, the landing, another tool from the same maker) */
   function queryLang(search) {
     var q = null;
-    try { q = new URLSearchParams(search || '').get('lang'); } catch (e) { q = null; }
+    var s = String(search || '').replace(/^\?/, '').replace(/\?/g, '&'); /* 0017: "?lang=fr?ref=producthunt" */
+    try { q = new URLSearchParams(s).get('lang'); } catch (e) { q = null; }
+    q = q == null ? null : String(q).split(/[?#&/]/)[0].trim();
     return supported(q) ? String(q).toLowerCase() : null;
   }
 

@@ -1294,6 +1294,11 @@
     saveSettings().then(function () { render(); updateNav(); toast('License removed — back on Free'); });
   };
 
+  /* 0017 (launch day): Enter in the license field activates, like the button next to it */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'license-key') { e.preventDefault(); ACTIONS.activateLicense(); }
+  });
+
   ACTIONS.setFilter = function (el) {
     state.filter.mode = el.value;
     var tbody = $('#materials-tbody');

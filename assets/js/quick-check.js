@@ -24,6 +24,9 @@
  *   - a link can open the check already run on an example (?qc=cookie|sauce|snack|line): only the
  *     example id is ever in the address, never the visitor's text
  *   - after a click the result is scrolled into view when it starts below the screen (phones)
+ *
+ * 0017 (launch day): ?qc= survives parameters other sites glue on ("?qc=line?ref=producthunt",
+ *   "?qc=LINE&ref=producthunt"); still only a known example id is ever used
  */
 (function (root) {
   'use strict';
@@ -266,8 +269,9 @@
   /* ?qc=<example id> on the landing: open the check already run on that example (never free text) */
   function linkedExample(search) {
     var v = null;
-    try { v = new URLSearchParams(String(search || '')).get('qc'); } catch (e) { v = null; }
-    v = String(v || '').toLowerCase();
+    var s = String(search || '').replace(/^\?/, '').replace(/\?/g, '&'); /* 0017: "?qc=line?ref=producthunt" */
+    try { v = new URLSearchParams(s).get('qc'); } catch (e) { v = null; }
+    v = String(v || '').split(/[?#&/]/)[0].trim().toLowerCase();
     return EXAMPLE_IDS.indexOf(v) !== -1 ? v : null;
   }
 

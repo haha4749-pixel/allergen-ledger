@@ -213,7 +213,8 @@
    */
   function landingLang(I) {
     var q = null, saved = null;
-    try { q = new URLSearchParams(window.location.search).get('lang'); } catch (e) { q = null; }
+    /* 0017: the same tolerant reader as the app and the Quick check ("?lang=es?ref=producthunt") */
+    try { q = I.queryLang ? I.queryLang(window.location.search) : new URLSearchParams(window.location.search).get('lang'); } catch (e) { q = null; }
     try { saved = window.localStorage.getItem(I.STORE_KEY); } catch (e) { saved = null; }
     var pick = function (l) { l = String(l || '').toLowerCase(); return I.LANGS.indexOf(l) !== -1 ? l : null; };
     return pick(q) || pick(saved) || I.DEFAULT;

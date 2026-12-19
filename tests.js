@@ -1684,6 +1684,84 @@
           });
         });
     })
+    .then(function () {
+      /* 0017: launch day — the links shared on Product Hunt land where they point (the real landing page in a 390px frame) */
+      group('Launch day — arrival links, FAQ anchors, Pro');
+      var norm = function (s) { return String(s).replace(/\s+/g, ' ').trim(); };
+      var QC = AL.QuickCheck, PRC = AL.Pricing;
+      function frame(src) {
+        return new Promise(function (resolve, reject) {
+          var f = document.createElement('iframe');
+          f.style.cssText = 'position:absolute;width:390px;height:800px;left:-9999px;top:0;border:0';
+          var timer = setTimeout(function () { reject(new Error(src + ': did not load')); }, 15000);
+          f.onload = function () { clearTimeout(timer); setTimeout(function () { resolve(f); }, 60); };
+          f.src = src;
+          document.body.appendChild(f);
+        });
+      }
+      function done(f) { if (f && f.parentNode) f.parentNode.removeChild(f); }
+      function arrive(src, lang) {
+        return frame(src).then(function (f) {
+          var d = f.contentDocument, w = f.contentWindow;
+          var out = d.querySelector('[data-qc-result]'), input = d.querySelector('[data-qc-input]');
+          eq(input.value, QC.example('line', lang), src + ': the line example in ' + lang);
+          assert(out && !out.hidden && out.querySelector('a[href="#pricing"]'), src + ': result shown, with the Pro link');
+          eq(d.querySelector('[data-quick-check]').getAttribute('lang'), lang, src + ': box language');
+          assert(w.AL.LaunchLinks && w.AL.LaunchLinks.arrival && w.AL.LaunchLinks.arrival.id === 'quick-check', src + ': arrival aimed at the Quick check');
+          assert(d.documentElement.scrollWidth <= 391, src + ': no sideways scroll at 390px (' + d.documentElement.scrollWidth + ')');
+          done(f);
+        });
+      }
+      return asyncTest('?qc=line with ?ref=producthunt glued on (& or a second ?) opens the check already run, at 390px', function () {
+        var n = Date.now();
+        return arrive('index.html?qc=line&ref=producthunt&n=' + n + '#quick-check', 'en')
+          .then(function () { return arrive('index.html?qc=line?ref=producthunt&n=' + n, 'en'); })
+          .then(function () { return arrive('index.html?ref=producthunt&qc=LINE&n=' + n + '#quick-check?ref=producthunt', 'en'); });
+      }).then(function () {
+        return asyncTest('?lang=es / ?lang=fr arrivals (also with ?ref= glued on) open the same check in that language', function () {
+          var n = Date.now();
+          return arrive('index.html?qc=line&lang=es?ref=producthunt&n=' + n + '#quick-check', 'es')
+            .then(function () { return arrive('index.html?lang=fr&qc=line&ref=producthunt&n=' + n + '#quick-check', 'fr'); });
+        });
+      }).then(function () {
+        return asyncTest('FAQ anchors: arriving on #faq-…, changing the hash and clicking an in-page link open the entry', function () {
+          return frame('index.html?n=' + Date.now() + '#faq-shared-line').then(function (f) {
+            var d = f.contentDocument, w = f.contentWindow;
+            eq(d.querySelectorAll('#faq details.faq[id]').length, d.querySelectorAll('#faq details.faq').length, 'every FAQ entry has an id');
+            assert(d.getElementById('faq-shared-line').open, '#faq-shared-line open on arrival');
+            assert(!d.getElementById('faq-pro').open, '#faq-pro still closed');
+            return new Promise(function (resolve) {
+              w.addEventListener('hashchange', function () { setTimeout(resolve, 30); }, { once: true });
+              w.location.hash = '#faq-pro';
+            }).then(function () {
+              assert(d.getElementById('faq-pro').open, '#faq-pro open after a hash change');
+              var a = d.createElement('a');
+              a.href = '#faq-try'; a.textContent = 'x';
+              d.body.appendChild(a);
+              a.click();
+              assert(d.getElementById('faq-try').open, '#faq-try open after an in-page link click');
+              eq(w.getComputedStyle(d.getElementById('faq-try')).scrollMarginTop, '76px', 'FAQ entries clear the sticky header');
+              done(f);
+            });
+          });
+        });
+      }).then(function () {
+        return asyncTest('Get Pro: every Pro button goes to #pricing, whose button is the one Gumroad product link (new tab)', function () {
+          return frame('index.html?n=' + Date.now()).then(function (f) {
+            var d = f.contentDocument;
+            var pro = Array.prototype.filter.call(d.querySelectorAll('a'), function (a) { return /^(Get|See) Pro$/.test(norm(a.textContent)); });
+            assert(pro.length >= 2, pro.length + ' Get Pro / See Pro buttons');
+            pro.forEach(function (a) { eq(a.getAttribute('href'), '#pricing', norm(a.textContent)); });
+            var g = d.querySelectorAll('#pricing a[href*="gumroad.com/l/"]');
+            eq(g.length, 1, 'one Gumroad button in #pricing');
+            eq(g[0].getAttribute('href'), PRC.GUMROAD_PRO, 'same link as pricing.js');
+            eq(g[0].getAttribute('target'), '_blank', 'new tab');
+            assert(/noopener/.test(g[0].getAttribute('rel') || ''), 'noopener');
+            done(f);
+          });
+        });
+      });
+    })
     .then(function () { render(); });
 
   function render() {
