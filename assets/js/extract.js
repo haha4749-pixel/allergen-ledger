@@ -30,6 +30,16 @@
     /shared\s+(?:equipment|facility|line|production|premises)/i,
     /same\s+(?:equipment|line|facility|production|premises)/i,
     /(?:facility|plant|factory|kitchen|bakery|line)\s+that\s+(?:also\s+)?(?:handles|processes|uses|produces)/i,
+    // 0013: "Made on equipment that also processes sesame", "Processed in a facility that also handles milk",
+    // "Made in a facility with peanuts", "equipment shared with tree nuts" are precautionary (M), not Contains.
+    // Only a facility / equipment / line noun counts: "Made with butter" or "baked in our kitchen with eggs" stay C.
+    /(?:made|processed|prepared|produced|manufactured|packed|packaged|handled|baked|bottled|roasted|blended|filled)\s+(?:in|on|using|at|with)\s+(?:(?:a|an|the)\s+)?(?:(?:shared|common|same)\s+)?(?:facility|facilities|factory|plant|equipment|machinery|line|lines|premises|site)\b/i,
+    /(?:equipment|machinery|machines?|lines?|facility|facilities|plant|factory|premises|site)\s+(?:(?:that|which|where)\s+(?:also\s+)?|also\s+)(?:handles?|process(?:es)?|is\s+used\s+for|uses?|produces?|packs?|packages?|manufactures?|makes?)\b/i,
+    /(?:equipment|machinery|lines?|facility|facilities|premises)\s+(?:is\s+|are\s+)?shared\s+with/i,
+    /(?:elaborado|fabricado|producido|envasado|procesado)s?\s+en\s+(?:(?:una?|las?|los?)\s+)?(?:planta|f[áa]brica|instalaci[óo]n(?:es)?|l[íi]nea|equipos?)/i,
+    /(?:planta|f[áa]brica|instalaci[óo]n(?:es)?|l[íi]nea|equipos?)\s+que\s+(?:tambi[ée]n\s+)?(?:procesan?|utilizan?|manipulan?|elaboran?)/i,
+    /(?:fabriqu[ée]|produit|conditionn[ée]|[ée]labor[ée])e?s?\s+(?:dans|sur)\s+(?:(?:un|une|le|la|les|l')\s*)?(?:atelier|usine|site|ligne|[ée]quipement)/i,
+    /(?:atelier|usine|site|ligne)\s+(?:qui\s+(?:utilise|transforme|manipule|fabrique)|utilisant)/i,
     /cross[-\s]?contaminat/i,
     /not\s+suitable\s+for/i,
     /risk\s+of\s+(?:cross|traces|contamination)/i,

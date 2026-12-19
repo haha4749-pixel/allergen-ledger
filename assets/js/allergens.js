@@ -96,7 +96,19 @@
         'coconut milk', 'coconut cream', 'almond milk', 'soy milk', 'soya milk', 'oat milk',
         'rice milk', 'cashew milk', 'hemp milk', 'pea milk', 'macadamia milk', 'milk thistle',
         'cocoa butter', 'peanut butter', 'shea butter', 'apple butter', 'cream of tartar',
-        'creamer', 'milk-free', 'dairy-free', 'dairy free', 'non-dairy', 'nondairy'
+        'creamer', 'milk-free', 'dairy-free', 'dairy free', 'non-dairy', 'nondairy',
+        // 0013: plant "butters", "milks" and "creams" are not dairy (the nut / seed itself is still read
+        // by its own allergen: almond butter = tree nuts, sesame butter = sesame, soy nut butter = soy)
+        '(?:almond|cashew|hazelnut|walnut|pecan|pistachio|macadamia|brazil[- ]nut|pine[- ]nut|soy[- ]?nut|nut|seed|sunflower(?:[- ]seed)?|pumpkin(?:[- ]seed)?|sesame|soy|soya|cacao|coconut|mango|kokum|illipe|sal|pear|plum|apricot|fruit)[- ]butter',
+        'butter[- ]?beans?', 'coconut (?:yogh?urt|cheese|whipped cream)', 'creamed coconut', 'cream of coconut',
+        '(?:nut|flax|hazelnut|walnut|pistachio|quinoa|sesame|coconut) milk',
+        '(?:cashew|oat|soy|soya|almond|rice) (?:cream|yogh?urt)',
+        'mantequilla de (?:cacahuetes?|man[ií]|cacao|karit[ée]|almendras?|anacardos?)',
+        'leche de (?:coco|almendras?|soja|avena|arroz)', 'crema de coco',
+        'beurre de (?:cacahu[èe]tes?|cacao|karit[ée]|amandes?|noix de cajou)',
+        'lait (?:de |d[\u2019\']\\s*)(?:coco|soja|amandes?|avoine|riz)', 'cr[èe]me de (?:coco|marrons?|cassis)',
+        '(?:땅콩|아몬드|카카오|코코아|시어|캐슈)\\s*버터', '코코넛\\s*크림',
+        '(?:ピーナッツ|カカオ|ココア|アーモンド|シア)バター', '豆乳', '椰乳', '杏仁乳', '乳化', '乳酸'
       ]
     },
     {
@@ -162,7 +174,7 @@
         '콩', '대두', '두부', '두유', '된장', '간장', '콩나물', '콩가루', '낫토',
         'soja', 'tofu', 'salsa de soja', 'sojabohne', 'sojasauce', '大豆', '豆腐', '醤油', 'しょうゆ'
       ],
-      exclude: ['soy-free', 'soya-free', 'soybean oil (refined)']
+      exclude: ['soy-free', 'soya-free', 'soybean oil (refined)', '땅콩']
     },
     {
       id: 'sulphites',
@@ -193,7 +205,8 @@
         'almendra', 'avellana', 'nuez', 'anacardo', 'pistacho', 'amande', 'noisette',
         'noix', 'mandel', 'haselnuss', 'walnuss', '杏仁', '核桃', '腰果', 'ヘーゼルナッツ', 'アーモンド'
       ],
-      exclude: ['nutmeg', 'coconut', 'peanut', 'peanuts', 'nut-free', 'nut free', 'doughnut', 'donut']
+      exclude: ['nutmeg', 'coconut', 'peanut', 'peanuts', 'nut-free', 'nut free', 'doughnut', 'donut',
+        'soy[- ]?nut butter']
     },
     {
       id: 'celery',

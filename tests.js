@@ -131,6 +131,64 @@
     eq(statusOf(r, 'peanuts'), 'C');
   });
 
+  /* 0013: two real Quick Check false positives before the Product Hunt launch, and their family */
+  test('almond butter is tree nuts, not milk (0013)', function () {
+    var r = X.extract('Ingredients: almond butter, sugar.');
+    eq(statusOf(r, 'milk'), null, 'almond butter is not dairy');
+    eq(statusOf(r, 'tree_nuts'), 'C');
+  });
+
+  test('plant butters, milks and creams are not dairy; real butter still is (0013)', function () {
+    var r = X.extract('Ingredients: cashew butter, hazelnut butter, sunflower seed butter, shea butter, cacao butter, almond milk, oat cream, butter beans.');
+    eq(statusOf(r, 'milk'), null, 'no dairy in plant butters / milks / creams');
+    eq(statusOf(r, 'tree_nuts'), 'C');
+    var both = X.extract('Ingredients: almond butter (almonds), butter (milk).');
+    eq(statusOf(both, 'milk'), 'C', 'plain butter next to almond butter is still milk');
+    eq(statusOf(both, 'tree_nuts'), 'C');
+    eq(statusOf(X.extract('Ingredients: soy nut butter.'), 'tree_nuts'), null, 'soy nut butter is soy, not tree nuts');
+    eq(statusOf(X.extract('Ingredients: soy nut butter.'), 'soybeans'), 'C');
+    eq(statusOf(X.extract('Ingrédients : beurre de cacao, lait de coco, beurre.'), 'milk'), 'C', 'beurre on its own is still milk');
+    eq(statusOf(X.extract('Ingrédients : beurre de cacao, lait de coco.'), 'milk'), null);
+    eq(statusOf(X.extract('Ingredientes: mantequilla de cacahuete, leche de coco.'), 'milk'), null);
+    eq(statusOf(X.extract('Ingredientes: mantequilla de cacahuete, leche de coco.'), 'peanuts'), 'C');
+    var ko = X.extract('원재료: 땅콩버터, 설탕');
+    eq(statusOf(ko, 'milk'), null, '땅콩버터 is not dairy');
+    eq(statusOf(ko, 'soybeans'), null, '땅콩 is not 콩');
+    eq(statusOf(ko, 'peanuts'), 'C');
+    eq(statusOf(X.extract('原材料：豆乳、乳化剤'), 'milk'), null, 'soy milk / emulsifier are not milk');
+    eq(statusOf(X.extract('原材料：牛乳、砂糖'), 'milk'), 'C');
+  });
+
+  test('"made on equipment that also processes" is May contain, not Contains (0013)', function () {
+    var r = X.extract('Made on equipment that also processes sesame.');
+    eq(statusOf(r, 'sesame'), 'M');
+    eq(r.hits.sesame.evidence[0].kind, 'may');
+    [
+      ['Processed in a facility that also processes milk.', 'milk'],
+      ['Made in a facility with peanuts.', 'peanuts'],
+      ['Manufactured on shared equipment with tree nuts.', 'tree_nuts'],
+      ['Equipment shared with tree nuts.', 'tree_nuts'],
+      ['This facility also handles peanuts.', 'peanuts'],
+      ['Packaged on a line that also processes eggs.', 'eggs'],
+      ['Handled on a site where milk is also processed.', 'milk'],
+      ['Elaborado en una planta que también procesa sésamo.', 'sesame'],
+      ['Fabriqué dans un atelier qui utilise du sésame.', 'sesame']
+    ].forEach(function (c) { eq(statusOf(X.extract(c[0]), c[1]), 'M', c[0]); });
+    var long = X.extract('Made on equipment that also processes milk, eggs, soy, wheat, peanuts, tree nuts, fish, shellfish and sesame.');
+    ['milk', 'eggs', 'soybeans', 'gluten', 'peanuts', 'tree_nuts', 'fish', 'sesame'].forEach(function (id) { eq(statusOf(long, id), 'M', id); });
+  });
+
+  test('real ingredients next to a cross-contact line stay Contains (0013)', function () {
+    var r = X.extract('Ingredients: wheat flour, butter (milk). Made on equipment that also processes sesame.');
+    eq(statusOf(r, 'gluten'), 'C');
+    eq(statusOf(r, 'milk'), 'C');
+    eq(statusOf(r, 'sesame'), 'M');
+    eq(statusOf(X.extract('Made with real butter and eggs.'), 'milk'), 'C', '"made with" an ingredient is not a facility');
+    eq(statusOf(X.extract('Baked in our kitchen with fresh butter.'), 'milk'), 'C');
+    eq(statusOf(X.extract('Made on shared equipment. Contains: sesame.'), 'sesame'), 'C', 'a Contains statement wins');
+    eq(statusOf(X.extract('Contains sesame. Made in a facility that also processes sesame.'), 'sesame'), 'C');
+  });
+
   test('eggplant is not egg', function () {
     var r = X.extract('Ingredients: eggplant, olive oil.');
     eq(statusOf(r, 'eggs'), null);
@@ -645,6 +703,22 @@
   group('Quick check — landing, 10 seconds, no sign-up');
 
   var QC = AL.QuickCheck;
+
+  test('quick check: almond butter and a shared-equipment line read right on the panel (0013)', function () {
+    var r = QC.check('Ingredients: almond butter, sugar, salt. Made on equipment that also processes sesame.');
+    var st = {};
+    r.eu.forEach(function (x) { st[x.id] = x.status; });
+    eq(st.milk, '', 'milk not mentioned');
+    eq(st.tree_nuts, 'C');
+    eq(st.sesame, 'M');
+    eq(r.verdict, 'contains');
+    eq(r.counts.us.C, 1, 'one Contains on the Big 9 (tree nuts)');
+    eq(r.counts.us.M, 1, 'one May contain on the Big 9 (sesame)');
+    var html = QC.renderHtml(r, 'en', {});
+    assert(/data-allergen="sesame" data-status="M"/.test(html), 'sesame chip is May contain');
+    assert(/data-allergen="milk" data-status="-"/.test(html), 'milk chip is not mentioned');
+    eq(QC.check('Made on equipment that also processes sesame.').verdict, 'may');
+  });
 
   test('quick check lists the FDA Big 9 and the EU 14 in their own order', function () {
     var r = QC.check(QC.example('cookie', 'en'));
