@@ -133,7 +133,7 @@ def run():
         done = page.inner_text("#wl-done")
         check("waitlist modal prepares an email instead of a dead-end local save", "press send" in done and "haha4749@gmail.com" in done, done)
         page.keyboard.press("Escape")
-        page.click(".close-x")
+        page.wait_for_timeout(250)
         page.click('[data-billing="annual"]')
         price = page.inner_text('[data-price="pro"]')
         check("annual price toggle", "149" in price, price)
