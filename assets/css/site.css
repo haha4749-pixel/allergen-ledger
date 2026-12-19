@@ -349,3 +349,6 @@ body.has-sticky-cta footer.site { padding-bottom: 96px; }
   details.faq summary { padding: 6px 0; }
   .close-x, .sticky-cta-close { min-width: 44px; min-height: 44px; }
 }
+
+/* one-click sample: say what the visitor will see after the click */
+.hero-try { font-size: .86rem; color: var(--ink-2); margin: -4px 0 14px; max-width: 56ch; line-height: 1.55; }

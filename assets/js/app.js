@@ -328,10 +328,10 @@
       '<h1>Turn a supplier spec into an allergen record you can show an auditor</h1>' +
       '<p class="muted" style="max-width:560px;margin:0 auto 18px">Paste a spec (or upload the PDF), confirm the allergens it names, and AllergenLedger builds the product matrix and checks your label against it. Everything stays in this browser.</p>' +
       '<div class="row" style="justify-content:center">' +
-      '<button class="btn btn-primary" data-act="loadSample">Load the sample workspace</button>' +
+      '<button class="btn btn-primary" data-act="loadSample">Try the sample workspace</button>' +
       '<button class="btn" data-act="openMaterialModal">Start with my own spec</button>' +
       '</div>' +
-      '<p class="small muted" style="margin-top:16px">The sample uses invented suppliers and specs so you can see the whole flow in 30 seconds.</p>' +
+      '<p class="small muted" style="margin-top:16px">One click opens a sample bakery with the label audit already run, and the dashboard points you at the gap it found. Suppliers and specs are invented.</p>' +
       samplePackPicker('Or open a sample that looks like your kitchen') +
       '</div>';
   }
@@ -367,6 +367,7 @@
       '<button class="btn" data-act="openMaterialModal">+ Material</button>' +
       '<button class="btn btn-primary" data-act="openProductModal">+ Product</button></div>' +
       (state.settings.demo ? demoBanner() : '') +
+      firstRunCard(reports) +
       '<div class="hero-strip" style="margin-bottom:18px">' +
       '<div class="stat"><b>' + state.materials.length + '</b><span>materials on file</span></div>' +
       '<div class="stat"><b>' + state.products.length + '</b><span>products</span></div>' +
@@ -389,6 +390,56 @@
       attentionList() +
       '</div></div>' +
       '</div>';
+  }
+
+  /*
+   * Sample workspaces open with this guide: the gap the audit found, where the
+   * evidence is, and what Free and Pro mean for a workspace of this size.
+   * Text comes from AL.FirstRun (tested) and the real limits above.
+   */
+  function proPrices() {
+    var P = AL.Pricing || {};
+    return { monthly: P.PRO_MONTHLY || 19, annual: P.PRO_ANNUAL || 149, url: P.GUMROAD_PRO || 'https://gigglewave54.gumroad.com/l/allergenledger-pro' };
+  }
+
+  function firstRunCard(reports) {
+    var F = AL.FirstRun;
+    if (!F || !F.shouldShow(state.settings)) return '';
+    var h = F.headline(reports.map(function (r) { return { id: r.p.id, name: r.p.name, findings: r.v.audit.findings }; }));
+    var title = h
+      ? 'The audit found ' + (h.count === 1 ? 'an allergen' : h.count + ' allergens') + ' missing from a label'
+      : 'The audit has already run on every sample product';
+    var steps = F.steps(h);
+    var where = (steps.length === 3 ? 'Three' : steps.length === 2 ? 'Two' : String(steps.length)) + ' places to look:';
+    var lead = h
+      ? esc(h.productName) + ': the record says it contains ' + esc(h.allergens.join(', ')) + ', the label does not declare it. ' + where
+      : where;
+    var stepsHtml = steps.map(function (st, i) {
+      return '<li><a href="' + esc(st.href) + '" data-first-run="' + esc(st.key) + '"><span class="fr-n">' + (i + 1) + '</span>' +
+        '<span><b>' + esc(st.title) + '</b><span class="small muted">' + esc(st.text) + '</span></span></a></li>';
+    }).join('');
+    var price = proPrices();
+    var planHtml;
+    if (hasPaidPlan()) {
+      planHtml = '<h3>Your Pro licence</h3><p class="small muted">Pro is active on this device. Loading or clearing a sample keeps the licence.</p>';
+    } else {
+      var fit = F.planFit({ materials: state.materials.length, products: state.products.length }, LIMITS.free, LIMITS.pro);
+      planHtml = '<h3>Free or Pro, for your own records</h3>' +
+        '<ul class="fr-plan">' + F.planLines(fit, price).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
+        '<p class="small muted">The sample opens with Pro limits so all of it fits. Clear it and you start on Free.</p>' +
+        '<div class="row tight"><a class="btn btn-primary" href="' + esc(price.url) + '" target="_blank" rel="noopener" data-first-run="pro">Get Pro on Gumroad</a>' +
+        '<button class="btn" data-act="startOwn">Start my own, free</button></div>' +
+        '<p class="small muted" style="margin-top:8px">14-day refund. The licence key is checked on this device, no account.</p>';
+    }
+    return '<section class="card first-run" id="first-run" aria-label="Sample walkthrough">' +
+      '<button class="btn btn-ghost btn-sm fr-close" data-act="hideFirstRun" aria-label="Hide this guide">Hide</button>' +
+      '<div class="fr-grid"><div class="fr-main">' +
+      '<div class="eyebrow">Sample workspace · start here</div>' +
+      '<h2>' + esc(title) + '</h2>' +
+      '<p class="muted">' + lead + '</p>' +
+      '<ol class="fr-steps">' + stepsHtml + '</ol>' +
+      '</div><div class="fr-plan-col">' + planHtml + '</div></div>' +
+      '</section>';
   }
 
   function demoBanner() {
@@ -1273,6 +1324,23 @@
     return ACTIONS.loadSample(null, id);
   };
 
+  /* A bought licence survives loading a sample or clearing the workspace; the key is not re-entered. */
+  function keepLicence(next) {
+    var cur = state.settings || {};
+    if (cur.licenseKey && isValidLicense(cur.licenseKey)) {
+      next.plan = 'pro';
+      next.licenseKey = normalizeLicense(cur.licenseKey);
+    }
+    return next;
+  }
+
+  ACTIONS.hideFirstRun = function () {
+    state.settings.firstRunHidden = true;
+    saveSettings().then(function () { render(); });
+  };
+
+  ACTIONS.startOwn = function () { return ACTIONS.clearData(); };
+
   ACTIONS.loadSample = function (el, packId) {
     var sample = (packId && AL.SamplePacks && AL.SamplePacks.has(packId)) ? AL.SamplePacks.build(packId, today()) : AL.SAMPLE;
     var chain = S.clearAll().then(function () {
@@ -1280,7 +1348,7 @@
     }).then(function () {
       return S.putAll('products', JSON.parse(JSON.stringify(sample.products)));
     }).then(function () {
-      return S.saveSettings(JSON.parse(JSON.stringify(sample.settings)));
+      return S.saveSettings(keepLicence(JSON.parse(JSON.stringify(sample.settings))));
     }).then(function () {
       return loadAll().then(function () {
         go('#/dashboard'); render(); toast('Sample workspace loaded');
@@ -1293,7 +1361,7 @@
     if (!confirm('Delete every material, product and setting stored in this browser? Export a backup first if you need it.')) return;
     S.clearAll().then(function () {
       state.materials = []; state.products = [];
-      state.settings = { workspace: 'My workspace', plan: 'free', preset: 'eu', reviewDays: 90, customIds: null };
+      state.settings = keepLicence({ workspace: 'My workspace', plan: 'free', preset: 'eu', reviewDays: 90, customIds: null });
       return saveSettings().then(function () { go('#/materials'); render(); toast('All data deleted'); });
     });
   };
@@ -1519,7 +1587,7 @@
     });
   }
 
-  window.ALApp = { state: state, render: render, boot: boot, workbookSheets: workbookSheets };
+  window.ALApp = { state: state, render: render, boot: boot, workbookSheets: workbookSheets, actions: ACTIONS };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

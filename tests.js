@@ -692,6 +692,120 @@
     eq(PR.GUMROAD_PRO, 'https://gigglewave54.gumroad.com/l/allergenledger-pro');
   });
 
+  /* ============ 9c. first run: sample walkthrough and plan card ============ */
+  group('First run — sample walkthrough');
+
+  var FR = AL.FirstRun;
+  /* the same audit the dashboard runs, on a sample as it is loaded */
+  function sampleReports(sample) {
+    var by = {};
+    sample.materials.forEach(function (m) { by[m.id] = m; });
+    var pre = sample.settings.preset || 'eu';
+    var ids = A.idsForPreset(pre, sample.settings.customIds);
+    return sample.products.map(function (p) {
+      var computed = M.rollup(p, by, ids);
+      var audit = M.audit({ product: p, computed: computed, labelStates: p.labelStates || {}, materialsById: by,
+        allergenIds: ids, today: PACK_DAY, reviewDays: sample.settings.reviewDays, preset: pre });
+      return { id: p.id, name: p.name, findings: audit.findings };
+    });
+  }
+  var FREE_L = { materials: 10, products: 1 }, PRO_L = { materials: 300, products: 30 };
+  var PRICES = { monthly: PR.PRO_MONTHLY, annual: PR.PRO_ANNUAL };
+
+  test('bakery sample: the guide names the soy gap on the cookies and a material behind it', function () {
+    var h = FR.headline(sampleReports(AL.SAMPLE));
+    assert(h, 'a gap is found');
+    eq(h.productId, 'prd_cookies');
+    assert(/cookie/i.test(h.productName), 'cookie product');
+    eq(h.count, 1);
+    assert(/soy/i.test(h.allergens.join(' ')), 'soy named: ' + h.allergens.join(','));
+    eq(h.materialId, 'mat_choc', 'the chips say contains soy; the butter only says may contain');
+  });
+
+  test('every sample pack: the guide points at a product and a material that exist in that pack', function () {
+    AL.SamplePacks.list().forEach(function (p) {
+      var s = AL.SamplePacks.build(p.id, PACK_DAY);
+      var h = FR.headline(sampleReports(s));
+      assert(h, p.id + ' has a label gap to show');
+      assert(s.products.some(function (x) { return x.id === h.productId; }), p.id + ' product exists');
+      assert(s.materials.some(function (x) { return x.id === h.materialId; }), p.id + ' material exists');
+      assert(h.allergens.length >= 1 && h.count >= h.allergens.length, p.id + ' allergen list');
+    });
+  });
+
+  test('headline ignores non-critical findings and returns null when the labels are clean', function () {
+    eq(FR.headline([]), null);
+    eq(FR.headline(null), null);
+    eq(FR.headline([{ id: 'a', name: 'A', findings: [{ severity: 'high', allergen: 'Milk', drivers: [] }, { severity: 'medium', allergen: 'Egg', drivers: [] }] }]), null);
+    var h = FR.headline([
+      { id: 'a', name: 'A', findings: [{ severity: 'high', allergen: 'Milk', drivers: [] }] },
+      { id: 'b', name: 'B', findings: [
+        { severity: 'critical', allergen: 'Mustard', drivers: [{ materialId: 'm1', name: 'Mustard paste' }] },
+        { severity: 'critical', allergen: 'Sulphites', drivers: [{ materialId: 'm1', name: 'Mustard paste' }] },
+        { severity: 'critical', allergen: 'Mustard', drivers: [] }] }
+    ]);
+    eq(h.productId, 'b');
+    deepEq(h.allergens, ['Mustard', 'Sulphites'], 'unique names in order');
+    eq(h.count, 3);
+    eq(h.materialId, 'm1');
+    var pref = FR.headline([{ id: 'c', name: 'C', findings: [{ severity: 'critical', allergen: 'Soybeans',
+      drivers: [{ materialId: 'may1', name: 'Butter', status: 'M' }, { materialId: 'c1', name: 'Chips', status: 'C' }] }] }]);
+    eq(pref.materialId, 'c1', 'contains driver first');
+    eq(pref.materialName, 'Chips');
+  });
+
+  test('steps: gap, evidence, matrix — and fewer steps when there is nothing to point at', function () {
+    var h = { productId: 'prd_cookies', productName: 'Cookies', allergens: ['Soybeans'], count: 1, materialId: 'mat_choc', materialName: 'Chips' };
+    deepEq(FR.steps(h).map(function (s) { return s.href; }), ['#/products/prd_cookies', '#/materials/mat_choc', '#/matrix']);
+    assert(/Soybeans/.test(FR.steps(h)[0].text), 'first step names the allergen');
+    h.materialId = null;
+    deepEq(FR.steps(h).map(function (s) { return s.key; }), ['gap', 'matrix'], 'no driver, no evidence step');
+    deepEq(FR.steps(null).map(function (s) { return s.href; }), ['#/products', '#/matrix']);
+    var two = FR.steps({ productId: 'x', productName: 'X', allergens: ['Mustard', 'Sulphites', 'Celery'], count: 3, materialId: null });
+    assert(/Mustard, Sulphites and Celery/.test(two[0].text), 'list reads as a sentence');
+  });
+
+  test('plan card for the bakery sample: over Free by two products, Pro price from pricing.js', function () {
+    var fit = FR.planFit({ materials: AL.SAMPLE.materials.length, products: AL.SAMPLE.products.length }, FREE_L, PRO_L);
+    eq(fit.fitsFree, false);
+    eq(fit.fitsPro, true);
+    deepEq(fit.overFree, { materials: 0, products: 2 });
+    var lines = FR.planLines(fit, PRICES);
+    eq(lines[0], 'This sample: 7 materials, 3 products.');
+    assert(lines[1].indexOf('Free keeps 10 materials and 1 product') === 0, lines[1]);
+    assert(lines[2].indexOf('Pro keeps 300 materials and 30 products for $19/month or $149/year') === 0, lines[2]);
+    assert(/Same features; only the limits change/.test(lines[2]), 'Pro is limits only');
+    eq(lines[3], 'A workspace like this one is 2 products over the Free limit, so it needs Pro.');
+  });
+
+  test('plan card wording for other sizes, and no feature Pro does not have', function () {
+    var small = FR.planLines(FR.planFit({ materials: 4, products: 1 }, FREE_L, PRO_L), PRICES);
+    eq(small[3], 'A workspace this size fits on Free.');
+    eq(small[0], 'This sample: 4 materials, 1 product.');
+    var mats = FR.planLines(FR.planFit({ materials: 11, products: 1 }, FREE_L, PRO_L), PRICES);
+    eq(mats[3], 'A workspace like this one is 1 material over the Free limit, so it needs Pro.');
+    var both = FR.planLines(FR.planFit({ materials: 12, products: 2 }, FREE_L, PRO_L), PRICES);
+    eq(both[3], 'A workspace like this one is 1 product and 2 materials over the Free limit, so it needs Pro.');
+    var all = small.concat(mats, both).join(' ');
+    assert(!/unlimited|change history|priority support|logo|client workspaces/i.test(all), 'no roadmap or Consultant features');
+    assert(/label audit, XLSX and CSV export, the print report and JSON backup/.test(small[1]), 'Free features named');
+  });
+
+  test('guide shows on sample workspaces until hidden, never on a normal one', function () {
+    eq(FR.shouldShow({ demo: true }), true);
+    eq(FR.shouldShow({ demo: true, firstRunHidden: true }), false);
+    eq(FR.shouldShow({ demo: false }), false);
+    eq(FR.shouldShow({ workspace: 'My workspace', plan: 'free' }), false);
+    eq(FR.shouldShow(null), false);
+    eq(AL.SAMPLE.settings.demo, true, 'bakery sample is marked demo');
+    AL.SamplePacks.list().forEach(function (p) { eq(AL.SamplePacks.build(p.id, PACK_DAY).settings.demo, true, p.id + ' marked demo'); });
+  });
+
+  test('samples open with Pro limits, as the FAQ and the plan card say', function () {
+    eq(AL.SAMPLE.settings.plan, 'pro-trial');
+    AL.SamplePacks.list().forEach(function (p) { eq(AL.SamplePacks.build(p.id, PACK_DAY).settings.plan, 'pro-trial', p.id); });
+  });
+
   /* ============ 9b. CSV import with row recovery + i18n ============ */
   group('CSV import — row recovery');
 
@@ -1042,6 +1156,87 @@
               assert(/Replace this workspace with the sample pack\? Export a JSON backup first/.test(pages.appJs), 'sample pack asks first and suggests a backup');
               assert(/Export a backup first if you need it/.test(pages.appJs), 'delete asks first and suggests a backup');
               assert(/Import CSV only adds/.test(a), 'CSV import is described as add-only');
+              return Promise.resolve();
+            });
+          });
+        });
+    })
+    .then(function () {
+      /* first visit: one click to the sample, the guide on the dashboard, plan facts that match the app */
+      group('First run — landing and app markup');
+      function getText2(path) {
+        return fetch(path, { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error(path + ' HTTP ' + r.status);
+          return r.text();
+        });
+      }
+      var fr = {};
+      return Promise.all([getText2('index.html'), getText2('app.html'), getText2('assets/js/app.js')])
+        .then(function (t) {
+          fr.doc = new DOMParser().parseFromString(t[0], 'text/html');
+          fr.app = new DOMParser().parseFromString(t[1], 'text/html');
+          fr.appJs = t[2];
+        }, function (err) { fr.error = err; })
+        .then(function () {
+          function doc() { if (fr.error) throw fr.error; return fr.doc; }
+          function faqAnswer(q) {
+            var d = Array.prototype.filter.call(doc().querySelectorAll('#faq details.faq'), function (x) {
+              return x.querySelector('summary').textContent.trim() === q;
+            })[0];
+            assert(d, 'FAQ "' + q + '" exists');
+            return d.querySelector('p').textContent.replace(/\s+/g, ' ');
+          }
+          return asyncTest('hero button opens the sample in one click and says what the visitor will see', function () {
+            var cta = doc().querySelector('.hero .hero-cta a.btn-primary');
+            eq(cta.getAttribute('href'), 'app.html?sample=1');
+            assert(/one click/i.test(cta.textContent), cta.textContent);
+            var note = doc().querySelector('.hero .hero-cta + p.hero-try');
+            assert(note, 'note right under the buttons');
+            var h = FR.headline(sampleReports(AL.SAMPLE));
+            assert(/soy/i.test(note.textContent) && /soy/i.test(h.allergens.join(' ')), 'soy gap is the one the audit finds');
+            assert(/cookie/i.test(note.textContent) && /cookie/i.test(h.productName), 'on the cookie product');
+            assert(/Free and Pro/.test(note.textContent), 'mentions the plan comparison');
+            return Promise.resolve();
+          }).then(function () {
+            return asyncTest('FAQ: what Pro unlocks matches the limits in the app and the prices in pricing.js', function () {
+              var a = faqAnswer('What does Pro unlock that Free does not?');
+              assert(/Free keeps 10 materials and 1 product/.test(a), 'free limits');
+              assert(a.indexOf('Pro keeps 300 materials and 30 products for $' + PR.PRO_MONTHLY + '/month or $' + PR.PRO_ANNUAL + '/year') !== -1, 'pro limits and price');
+              assert(/Change history is on the roadmap, not in this build/.test(a), 'roadmap item labelled');
+              assert(/'free': \{ materials: 10, products: 1,/.test(fr.appJs), 'app Free limit is 10/1');
+              assert(/'pro': \{ materials: 300, products: 30,/.test(fr.appJs), 'app Pro limit is 300/30');
+              assert(/300 materials, 30 products/.test(doc().getElementById('plan-pro').textContent), 'Pro card agrees');
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('FAQ: trying before paying names controls that exist', function () {
+              var a = faqAnswer('Can I try it before paying?');
+              assert(/opens with Pro limits/.test(a), 'sample at Pro limits');
+              assert(/Start my own/.test(a) && fr.appJs.indexOf('data-act="startOwn">Start my own, free<') !== -1, 'Start my own button');
+              assert(/Clear and start empty/.test(a) && fr.appJs.indexOf('>Clear and start empty<') !== -1, 'banner button');
+              assert(/Delete all data/.test(a) && fr.appJs.indexOf('>Delete all data<') !== -1, 'settings button');
+              assert(/14-day refund/.test(a), 'refund');
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('app loads pricing.js and first-run.js before app.js', function () {
+              if (fr.error) throw fr.error;
+              var srcs = Array.prototype.map.call(fr.app.querySelectorAll('script[src]'), function (s) { return s.getAttribute('src'); });
+              var a = srcs.indexOf('assets/js/pricing.js'), b = srcs.indexOf('assets/js/first-run.js'), c = srcs.indexOf('assets/js/app.js');
+              assert(a !== -1 && b !== -1 && a < c && b < c, srcs.join(','));
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('dashboard puts the guide under the sample banner; hide, start-own and licence keeping are wired', function () {
+              if (fr.error) throw fr.error;
+              var js = fr.appJs;
+              assert(js.indexOf("(state.settings.demo ? demoBanner() : '') +\n      firstRunCard(reports) +") !== -1, 'card after the banner');
+              assert(/ACTIONS\.hideFirstRun = function \(\) \{\n    state\.settings\.firstRunHidden = true;/.test(js), 'hide is remembered');
+              assert(js.indexOf('ACTIONS.startOwn = function () { return ACTIONS.clearData(); };') !== -1, 'start own asks like Delete all data');
+              assert(js.indexOf('S.saveSettings(keepLicence(') !== -1, 'sample load keeps a bought licence');
+              assert(js.indexOf('state.settings = keepLicence({') !== -1, 'clear keeps a bought licence');
+              assert(js.indexOf('P.GUMROAD_PRO ||') !== -1 && js.indexOf('P.PRO_MONTHLY ||') !== -1, 'card price and link come from pricing.js');
+              assert(!/sendBeacon|XMLHttpRequest|fetch\(/.test(js), 'no network calls from the app');
               return Promise.resolve();
             });
           });

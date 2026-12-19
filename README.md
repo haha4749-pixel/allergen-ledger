@@ -31,6 +31,7 @@ assets/js/xlsx.js        의존성 없는 XLSX 작성기(store-only ZIP)
 assets/js/store.js       IndexedDB (+ 메모리 폴백) · JSON 백업/복원
 assets/js/sample-data.js 가상 샘플 워크스페이스(7 소재 · 3 제품)
 assets/js/sample-packs.js 업종별 원클릭 샘플 팩(베이커리=기존 샘플·소스·초콜릿·간편식/수산, 스펙일은 불러온 날 기준)
+assets/js/first-run.js   샘플 첫 화면 안내(감사가 찾은 라벨 누락·근거 소재·매트릭스 3단계, 이 크기 워크스페이스의 Free/Pro 한도 비교, 순수 함수)
 assets/js/app.js         앱 UI/라우터
 assets/js/landing.js     랜딩 인터랙션(가격 토글·얼리액세스 모달·휴대폰 하단 CTA 바)
 assets/js/pricing.js     랜딩 가격 문구 계산(연간 절약액)·휴대폰 하단 바 표시 규칙(순수 함수, 테스트 대상)
@@ -50,7 +51,7 @@ cd work && python3 -m http.server 8000
 # http://localhost:8000/allergen-ledger/index.html
 ```
 
-첫 화면에서 **"Load the sample workspace"** 또는 `app.html?sample=1`로 3클릭 안에 매트릭스를 볼 수 있다.
+첫 화면의 **"Try the sample workspace"** 또는 `app.html?sample=1` 한 번으로 샘플이 열리고, 대시보드 맨 위 안내 카드가 감사가 찾은 라벨 누락(베이커리 샘플은 쿠키의 대두)과 근거 소재, 매트릭스로 바로 데려간다. 같은 카드 오른쪽에 이 샘플 크기가 Free 한도(소재 10·제품 1)를 얼마나 넘는지와 Pro(소재 300·제품 30, $19/월·$149/년) 비교가 나온다. Hide를 누르면 그 워크스페이스에서는 다시 뜨지 않는다. 구매한 라이선스는 샘플을 불러오거나 전체 삭제해도 유지된다.
 
 ## 검증 결과 (2026-12-17)
 
