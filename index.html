@@ -119,6 +119,111 @@
   </div>
 </section>
 
+<section id="cases" class="band cs-sec" data-cases>
+  <div class="wrap">
+    <div class="cs-top">
+      <div class="section-head">
+        <div class="eyebrow" data-cs-t="cs.eyebrow">Three label reviews, worked through</div>
+        <h2 data-cs-t="cs.h">What a review looks like before and after the record</h2>
+        <p data-cs-t="cs.p">Three situations small food businesses run into when a label has to pass the FDA Big 9, the EU 14, or both. Each one shows the rule, the supplier text, the label as it was, and what the label audit says once the record is confirmed.</p>
+      </div>
+      <div class="qc-lang cs-lang" role="group" aria-label="Language of the cases" data-cs-langs>
+        <button type="button" data-cs-lang="en" aria-pressed="true" lang="en">EN</button>
+        <button type="button" data-cs-lang="es" aria-pressed="false" lang="es">ES</button>
+        <button type="button" data-cs-lang="fr" aria-pressed="false" lang="fr">FR</button>
+      </div>
+    </div>
+
+    <div class="cs-grid">
+      <article class="cs-card" data-cs-case="us-sesame">
+        <div class="cs-where"><span data-cs-t="cs.c1.where">Case 1 · United States · FDA Big 9</span> <b class="quote-tag" data-cs-t="cs.tag">Illustrative case</b></div>
+        <h3 data-cs-t="cs.c1.h">A seeded cracker whose “Contains” line was written before sesame counted</h3>
+        <p class="cs-rule" data-cs-t="cs.c1.rule">Since 1 January 2023 sesame is the ninth major food allergen in the US (FASTER Act of 2021, which amended FALCPA). Like milk, egg, fish, crustacean shellfish, tree nuts, peanuts, wheat and soy, it has to be named in the ingredient list or in a “Contains” statement.</p>
+        <div class="cs-before">
+          <div class="cs-k" data-cs-t="cs.spec">Supplier spec</div>
+          <p class="cs-text" data-cs-spec>Seeded crackers. Ingredients: whole wheat flour, seed mix (sunflower seeds, sesame seeds, flaxseed), butter (milk), soy lecithin, salt.</p>
+          <div class="cs-k" data-cs-t="cs.label">Label statement, before</div>
+          <p class="cs-text cs-label" data-cs-label>Contains: wheat, milk, soy.</p>
+        </div>
+        <div class="cs-after">
+          <div class="cs-k" data-cs-t="cs.after">After: label audit on the confirmed record</div>
+          <div data-cs-after aria-live="polite"></div>
+        </div>
+        <p class="cs-note small muted" data-cs-t="cs.c1.note">The sesame is in the seed mix, one level down in the spec: the kind of line a Contains statement copied from last year's label misses.</p>
+        <button type="button" class="btn btn-sm" data-cs-run="us-sesame" data-cs-t="cs.run">Run this spec in the quick check ↑</button>
+      </article>
+
+      <article class="cs-card" data-cs-case="eu-annex2">
+        <div class="cs-where"><span data-cs-t="cs.c2.where">Case 2 · European Union · EU 14 (Annex II)</span> <b class="quote-tag" data-cs-t="cs.tag">Illustrative case</b></div>
+        <h3 data-cs-t="cs.c2.h">A US teriyaki glaze heading to an EU distributor</h3>
+        <p class="cs-rule" data-cs-t="cs.c2.rule">Regulation (EU) No 1169/2011 lists 14 allergen groups in Annex II. Five are not on the US Big 9: celery, mustard, lupin, molluscs, and sulphur dioxide and sulphites (above 10 mg/kg or 10 mg/litre as total SO₂). In the EU they are emphasised inside the ingredient list (Article 21), for example in bold, so a Contains line written for the US misses them.</p>
+        <div class="cs-before">
+          <div class="cs-k" data-cs-t="cs.spec">Supplier spec</div>
+          <p class="cs-text" data-cs-spec>Teriyaki glaze. Ingredients: soy sauce (water, soybeans, wheat, salt), sugar, rice wine, wine vinegar (contains sulphites), mustard flour, celery powder, garlic.</p>
+          <div class="cs-k" data-cs-t="cs.label">Label statement, before</div>
+          <p class="cs-text cs-label" data-cs-label>Contains: soy, wheat.</p>
+        </div>
+        <div class="cs-after">
+          <div class="cs-k" data-cs-t="cs.after">After: label audit on the confirmed record</div>
+          <div data-cs-after aria-live="polite"></div>
+        </div>
+        <p class="cs-note small muted" data-cs-t="cs.c2.note">Sulphites only have to be declared above 10 mg/kg or 10 mg/litre (as total SO₂): keep the supplier's figure with the record. AllergenLedger reads the words on the spec; it does not measure anything or check bold type.</p>
+        <button type="button" class="btn btn-sm" data-cs-run="eu-annex2" data-cs-t="cs.run">Run this spec in the quick check ↑</button>
+      </article>
+
+      <article class="cs-card" data-cs-case="export-two-markets">
+        <div class="cs-where"><span data-cs-t="cs.c3.where">Case 3 · Export · one product, two markets</span> <b class="quote-tag" data-cs-t="cs.tag">Illustrative case</b></div>
+        <h3 data-cs-t="cs.c3.h">A seafood snack sold in the US and the EU from one spec</h3>
+        <p class="cs-rule" data-cs-t="cs.c3.rule">In the US, fish, crustacean shellfish and tree nuts are declared by type (shrimp, not just shellfish). Squid is a mollusc: not a US major allergen, but one of the EU 14. “May contain” wording is voluntary in both markets; neither the FDA rules nor Regulation 1169/2011 sets a required wording for it, so the record has to say which line is a fact and which is an advisory.</p>
+        <div class="cs-before">
+          <div class="cs-k" data-cs-t="cs.spec">Supplier spec</div>
+          <p class="cs-text" data-cs-spec>Seafood snack. Ingredients: tapioca starch, shrimp 18%, squid 6%, palm oil, sugar, salt. Made in a facility that also processes peanuts and almonds.</p>
+          <div class="cs-k" data-cs-t="cs.label">Label statement, before</div>
+          <p class="cs-text cs-label" data-cs-label>Contains: shrimp.</p>
+        </div>
+        <div class="cs-after">
+          <div class="cs-k" data-cs-t="cs.after">After: label audit on the confirmed record</div>
+          <div data-cs-after aria-live="polite"></div>
+        </div>
+        <p class="cs-note small muted" data-cs-t="cs.c3.note">The audit compares allergens, not wording: it does not check that the species is named or that the EU list is in bold. That stays a human review.</p>
+        <button type="button" class="btn btn-sm" data-cs-run="export-two-markets" data-cs-t="cs.run">Run this spec in the quick check ↑</button>
+      </article>
+    </div>
+    <noscript><p class="small muted">The After panels are computed in your browser by the same engine as the app and need JavaScript.</p></noscript>
+    <p class="small muted cs-how" data-cs-t="cs.how">How the After is produced: the supplier text goes through the same extraction engine as the app, each allergen it finds is confirmed as written and every other one as none (in the app you confirm each one yourself), then the record is compared with the label statement. It is computed in your browser when the page loads, not typed by hand.</p>
+
+    <div class="section-head cs-ba-head">
+      <div class="eyebrow" data-cs-t="cs.ba.eyebrow">Before / after</div>
+      <h2 data-cs-t="cs.ba.h">The same review, in a spreadsheet and in AllergenLedger</h2>
+      <p data-cs-t="cs.ba.p">Nothing here needs a new process: the supplier specs and the label statement are the documents you already have.</p>
+    </div>
+    <div class="cs-ba" role="table" aria-label="Before and after">
+      <div class="cs-ba-row cs-ba-th" role="row">
+        <div role="columnheader" data-cs-t="cs.ba.colTask">The job</div>
+        <div role="columnheader" data-cs-t="cs.ba.colBefore">Before: spreadsheet and inbox</div>
+        <div role="columnheader" data-cs-t="cs.ba.colAfter">After: AllergenLedger</div>
+      </div>
+      <div class="cs-ba-row" role="row"><div class="cs-ba-k" role="rowheader" data-cs-t="cs.ba.r1.k">Where a “Contains” came from</div><div class="cs-ba-b" role="cell" data-cs-t="cs.ba.r1.b">A cell someone typed. The supplier's sentence is in an email somewhere.</div><div class="cs-ba-a" role="cell" data-cs-t="cs.ba.r1.a">The sentence and page from the spec stay with the cell.</div></div>
+      <div class="cs-ba-row" role="row"><div class="cs-ba-k" role="rowheader" data-cs-t="cs.ba.r2.k">An empty cell</div><div class="cs-ba-b" role="cell" data-cs-t="cs.ba.r2.b">Read as “none” on audit day.</div><div class="cs-ba-a" role="cell" data-cs-t="cs.ba.r2.a">Stays ? (unconfirmed) and shows as a warning in the product matrix.</div></div>
+      <div class="cs-ba-row" role="row"><div class="cs-ba-k" role="rowheader" data-cs-t="cs.ba.r3.k">Sesame and the EU-only five</div><div class="cs-ba-b" role="cell" data-cs-t="cs.ba.r3.b">Columns added by hand, if somebody remembered.</div><div class="cs-ba-a" role="cell" data-cs-t="cs.ba.r3.a">FDA Big 9 and EU 14 presets, with sesame on both.</div></div>
+      <div class="cs-ba-row" role="row"><div class="cs-ba-k" role="rowheader" data-cs-t="cs.ba.r4.k">Contains vs may contain</div><div class="cs-ba-b" role="cell" data-cs-t="cs.ba.r4.b">One column, two meanings.</div><div class="cs-ba-a" role="cell" data-cs-t="cs.ba.r4.a">Kept apart. The label audit flags a missing or understated advisory.</div></div>
+      <div class="cs-ba-row" role="row"><div class="cs-ba-k" role="rowheader" data-cs-t="cs.ba.r5.k">Checking the printed label</div><div class="cs-ba-b" role="cell" data-cs-t="cs.ba.r5.b">Reading the label against the sheet by eye.</div><div class="cs-ba-a" role="cell" data-cs-t="cs.ba.r5.a">Paste the label statement: a missing declaration is critical, a missing advisory high, an over-declaration low.</div></div>
+      <div class="cs-ba-row" role="row"><div class="cs-ba-k" role="rowheader" data-cs-t="cs.ba.r6.k">Old specs</div><div class="cs-ba-b" role="cell" data-cs-t="cs.ba.r6.b">Nobody knows which spec is from 2021.</div><div class="cs-ba-a" role="cell" data-cs-t="cs.ba.r6.a">Every material has a spec date and a review clock (90 days by default).</div></div>
+      <div class="cs-ba-row" role="row"><div class="cs-ba-k" role="rowheader" data-cs-t="cs.ba.r7.k">The audit file</div><div class="cs-ba-b" role="cell" data-cs-t="cs.ba.r7.b">A screenshot of the spreadsheet.</div><div class="cs-ba-a" role="cell" data-cs-t="cs.ba.r7.a">An A4 audit report to print or save as PDF, CSV/XLSX exports and a JSON backup.</div></div>
+    </div>
+
+    <div class="cs-cta">
+      <p><b data-cs-t="cs.cta.h">Check your own label next.</b></p>
+      <div class="cs-cta-row">
+        <a class="btn btn-primary" href="#quick-check" data-cs-t="cs.cta.qc">Paste your label in the quick check ↑</a>
+        <a class="btn" href="#pricing" data-cs-t="cs.cta.pro">See Pro, $19/month or $149/year</a>
+      </div>
+      <p class="small muted" data-cs-t="cs.cta.fine">Free covers 1 product and 10 materials with every feature. Pro covers 30 products and 300 materials, with a 14-day refund.</p>
+    </div>
+    <p class="small muted cs-fine" data-cs-t="cs.fine">Illustrative cases written for this page, not customer stories. The rules are summaries of FALCPA and the FASTER Act (US) and Regulation (EU) No 1169/2011, Annex II. Decision support, not legal advice: check the current texts and your market before you print.</p>
+  </div>
+</section>
+
 <section>
   <div class="wrap">
     <div class="section-head">
@@ -471,5 +576,8 @@
 <script src="assets/js/i18n-terms.js"></script>
 <script src="assets/js/i18n-quick.js"></script>
 <script src="assets/js/quick-check.js"></script>
+<script src="assets/js/matrix.js"></script>
+<script src="assets/js/i18n-cases.js"></script>
+<script src="assets/js/cases.js"></script>
 </body>
 </html>

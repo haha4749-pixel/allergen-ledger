@@ -786,6 +786,61 @@
     });
   });
 
+  /* ============ 9a2. 0014 label review cases + before / after (FDA Big 9, EU 14, two markets; EN/ES/FR) ============ */
+  group('Label review cases — landing, computed by the engine');
+
+  var CS = AL.Cases;
+  function csFindings(m) { return m.findings.map(function (f) { return f.kind + ':' + f.allergenId; }).sort(); }
+
+  test('case 1: sesame missing from a Contains line is the only US finding, critical (EN/ES/FR)', function () {
+    ['en', 'es', 'fr'].forEach(function (l) {
+      var r = CS.review('us-sesame', l, '2026-12-19');
+      deepEq(csFindings(r.markets.us), ['MISSING_CONTAINS:sesame'], l);
+      eq(r.markets.us.verdict, 'critical', l);
+    });
+  });
+
+  test('case 2: celery, mustard and sulphites missing for the EU 14 (EN/ES/FR)', function () {
+    ['en', 'es', 'fr'].forEach(function (l) {
+      deepEq(csFindings(CS.review('eu-annex2', l, '2026-12-19').markets.eu), ['MISSING_CONTAINS:celery', 'MISSING_CONTAINS:mustard', 'MISSING_CONTAINS:sulphites'], l);
+    });
+  });
+
+  test('case 3: US two missing advisories, EU molluscs + the same advisories (EN/ES/FR)', function () {
+    ['en', 'es', 'fr'].forEach(function (l) {
+      var r = CS.review('export-two-markets', l, '2026-12-19');
+      deepEq(csFindings(r.markets.us), ['MISSING_MAY_CONTAIN:peanuts', 'MISSING_MAY_CONTAIN:tree_nuts'], l);
+      deepEq(csFindings(r.markets.eu), ['MISSING_CONTAINS:molluscs', 'MISSING_MAY_CONTAIN:peanuts', 'MISSING_MAY_CONTAIN:tree_nuts'], l);
+    });
+  });
+
+  test('ES / FR plurals are read: "Puede contener cacahuetes y almendras" is May contain, not "none" (0014)', function () {
+    eq(QC.check('Puede contener cacahuetes y almendras.').verdict, 'may');
+    eq(statusOf(X.extract('Peut contenir des arachides et des amandes.'), 'peanuts'), 'M');
+    eq(statusOf(X.extract('Ingrédients : noix de coco râpée.'), 'tree_nuts'), null, 'coconut is not a tree nut');
+  });
+
+  test('cases section mounts on a fixture: After panels filled, language switch repaints in ES', function () {
+    var sec = document.createElement('section');
+    sec.setAttribute('data-cases', '');
+    sec.innerHTML = '<div data-cs-langs><button data-cs-lang="en">EN</button><button data-cs-lang="es">ES</button></div>' +
+      '<h2 data-cs-t="cs.h">x</h2><article data-cs-case="us-sesame"><p data-cs-spec></p><p data-cs-label></p><div data-cs-after></div></article>';
+    document.body.appendChild(sec);
+    try {
+      var m = CS.mount(sec);
+      m.setLang('en');
+      eq(sec.querySelector('h2').textContent, AL.I18n.t('cs.h', null, 'en'));
+      assert(sec.querySelector('[data-cs-after] li[data-kind="MISSING_CONTAINS"][data-allergen="sesame"]'), 'sesame finding rendered');
+      sec.querySelector('[data-cs-lang="es"]').click();
+      eq(sec.getAttribute('lang'), 'es');
+      eq(sec.querySelector('[data-cs-label]').textContent, 'Contiene: trigo, leche, soja.');
+      assert(/Sésamo/.test(sec.querySelector('[data-cs-after]').textContent), 'Spanish allergen name');
+      eq(sec.querySelector('[data-cs-lang="es"]').getAttribute('aria-pressed'), 'true');
+    } finally {
+      sec.parentNode.removeChild(sec);
+    }
+  });
+
   /* ============ 9b. landing pricing copy and phone CTA rules ============ */
   group('Landing — pricing copy');
 
@@ -1560,7 +1615,12 @@
                   eq(qcBox.getAttribute('lang'), lang, lang + ' quick check box lang attribute');
                   eq(norm(qcBox.querySelector('h2').textContent), IN.t('qc.h', null, lang), lang + ' quick check heading');
                   eq(norm(d.querySelector('.hero-qc a').textContent), IN.t('qc.hero', null, lang), lang + ' hero link to the quick check');
-                  eq(Array.prototype.filter.call(d.querySelectorAll('[lang="' + lang + '"]'), function (n) { return !qcBox.contains(n) && n !== qcBox; }).length, 11, lang + ' exactly hero button, note, closing button, two FAQ entries, the same-maker box (heading, two lines) and the quick check link');
+                  /* 0014: the label review cases follow the language as a whole too (one lang attribute on the section) */
+                  var csSec = d.querySelector('[data-cases]');
+                  eq(csSec.getAttribute('lang'), lang, lang + ' cases section lang attribute');
+                  eq(norm(csSec.querySelector('h2').textContent), IN.t('cs.h', null, lang), lang + ' cases heading');
+                  assert(csSec.querySelector('[data-cs-case="us-sesame"] [data-cs-after] li[data-kind="MISSING_CONTAINS"][data-allergen="sesame"]'), lang + ' case 1 After computed');
+                  eq(Array.prototype.filter.call(d.querySelectorAll('[lang="' + lang + '"]'), function (n) { return !qcBox.contains(n) && n !== qcBox && !csSec.contains(n) && n !== csSec; }).length, 11, lang + ' exactly hero button, note, closing button, two FAQ entries, the same-maker box (heading, two lines) and the quick check link');
                   eq(d.documentElement.getAttribute('lang'), 'en', lang + ' page stays lang=en');
                   eq(norm(d.querySelector('.hero h1').textContent), norm(need().querySelector('.hero h1').textContent), lang + ' headline untouched');
                   f.parentNode.removeChild(f);

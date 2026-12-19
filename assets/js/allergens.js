@@ -37,6 +37,9 @@
         'crawfish', 'krill', 'scampi', 'langoustine', 'shellfish',
         '새우', '게', '꽃게', '랍스터', '크랩', '갑각류', '가재',
         'camarón', 'gamba', 'langosta', 'crevette', 'homard', 'garnele', 'hummer',
+        // 0014: Spanish and French plurals (ASCII terms match whole words only, so the singular missed them)
+        'camarones', 'gambas', 'langostas', 'langostino', 'langostinos', 'cangrejo', 'cangrejos', 'crustáceo',
+        'crevettes', 'homards', 'crabe', 'crabes', 'langoustines', 'crustacé',
         '虾', '虾仁', '螃蟹', 'エビ', 'カニ'
       ],
       exclude: ['crabapple', 'crab apple']
@@ -51,6 +54,7 @@
         'mayonnaise', 'meringue', 'ovalbumin', 'egg powder', 'dried egg',
         '계란', '달걀', '난백', '난황', '마요네즈', '전란분',
         'huevo', 'clara de huevo', 'œuf', 'oeuf', 'blanc d\'œuf', 'vollei', 'eigelb',
+        'huevos', 'oeufs',
         '鸡蛋', '蛋清', '蛋黄', 'マヨネーズ', '鶏卵', '卵白', '卵黄'
       ],
       exclude: ['eggplant', 'egg plant', 'egg-free', 'egg free', 'eggless']
@@ -66,6 +70,7 @@
         'fish protein', 'worcestershire sauce', 'surimi', 'bonito', 'dashi', 'niboshi',
         '생선', '어류', '멸치', '참치', '연어', '대구', '북어', '어묵', '액젓',
         'pescado', 'atún', 'anchoa', 'poisson', 'thon', 'anchois', 'fisch', 'lachs', 'sardelle',
+        'anchoas', 'sardinas', 'poissons',
         '鱼', '鱼肉', '鲑鱼', '金枪鱼', '鳀鱼', '魚', '鯖', 'かつお'
       ],
       exclude: ['crayfish', 'crawfish', 'cuttlefish', 'jellyfish', 'starfish', 'shellfish', 'fish-free']
@@ -75,7 +80,8 @@
       name: 'Lupin',
       short: 'Lupin',
       us: null,
-      terms: ['lupin', 'lupine', 'lupin flour', 'lupine flour', 'lupin seed', '루핀', 'altramuz', 'lupin', '羽扇豆'],
+      terms: ['lupin', 'lupine', 'lupin flour', 'lupine flour', 'lupin seed', '루핀', 'altramuz', 'lupin', '羽扇豆',
+        'altramuces', 'lupins'],
       exclude: []
     },
     {
@@ -122,7 +128,9 @@
         'cuttlefish', 'whelk', 'shellfish',
         '오징어', '조개', '굴', '홍합', '전복', '문어', '연체동물', '꼬막', '바지락',
         'almeja', 'mejillón', 'calamar', 'pulpo', 'moule', 'calmar', 'pieuvre', 'muschel',
-        'tintenfisch', '贝', '蛤', '扇贝', '鱿鱼', 'イカ', 'タコ', 'アサリ'
+        'tintenfisch', '贝', '蛤', '扇贝', '鱿鱼', 'イカ', 'タコ', 'アサリ',
+        'molusco', 'moluscos', 'almejas', 'mejillones', 'calamares', 'pulpos', 'ostra', 'ostras', 'vieira', 'vieiras',
+        'mollusque', 'mollusques', 'moules', 'calmars', 'huître', 'pieuvres'
       ],
       exclude: []
     },
@@ -145,7 +153,8 @@
       terms: [
         'peanut', 'peanuts', 'groundnut', 'groundnuts', 'arachis', 'arachide', 'monkey nut',
         'peanut butter', 'peanut oil', 'peanut flour', '땅콩', '낙화생', '땅콩버터',
-        'cacahuete', 'maní', 'cacahuète', 'erdnuss', '花生', '落花生', 'ピーナッツ', '落花生'
+        'cacahuete', 'maní', 'cacahuète', 'erdnuss', '花生', '落花生', 'ピーナッツ', '落花生',
+        'cacahuetes', 'maníes', 'arachides'
       ],
       exclude: []
     },
@@ -203,10 +212,13 @@
         '아몬드', '헤이즐넛', '호두', '캐슈', '피칸', '브라질너트', '피스타치오', '마카다미아',
         '밤', '잣', '견과', '견과류', '프랄린', '마지팬',
         'almendra', 'avellana', 'nuez', 'anacardo', 'pistacho', 'amande', 'noisette',
-        'noix', 'mandel', 'haselnuss', 'walnuss', '杏仁', '核桃', '腰果', 'ヘーゼルナッツ', 'アーモンド'
+        'noix', 'mandel', 'haselnuss', 'walnuss', '杏仁', '核桃', '腰果', 'ヘーゼルナッツ', 'アーモンド',
+        'almendras', 'avellanas', 'nueces', 'anacardos', 'pistachos', 'amandes', 'noisettes', 'pistaches'
       ],
       exclude: ['nutmeg', 'coconut', 'peanut', 'peanuts', 'nut-free', 'nut free', 'doughnut', 'donut',
-        'soy[- ]?nut butter']
+        'soy[- ]?nut butter',
+        // 0014: coconut and nutmeg are not tree nuts in Spanish and French either
+        'nuez moscada', 'nuez de coco', 'noix de coco', 'noix de muscade', 'noix muscade']
     },
     {
       id: 'celery',
