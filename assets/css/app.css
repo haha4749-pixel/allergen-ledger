@@ -473,3 +473,31 @@ table.matrix td { border-bottom: 1px solid var(--line); }
   .ci-foot .btn { flex: 1 1 auto; }
 }
 @media print { .ci-backdrop { display: none !important; } }
+
+/* ---------------------------------------------------------------- 5th pass: print report, any language
+   Spanish and French headings run 20–60% longer than English, so the report must wrap and hyphenate
+   instead of widening the table past the page. Page breaks: a table may continue on the next page
+   (header row repeated, rows never split), but a heading never sits alone at the bottom of a page
+   and the closing note is never split. */
+.rep-brand { text-align: right; }
+.rep-brand span { font-size: 9px; }
+.rep-verdict { font-size: 10px; margin-bottom: 4px; }
+@media print {
+  #print-area { hyphens: auto; -webkit-hyphens: auto; }
+  #print-area table { break-inside: auto; page-break-inside: auto; }
+  #print-area thead { break-inside: avoid; page-break-inside: avoid; }
+  #print-area h1, #print-area h2, #print-area .rep-verdict { break-after: avoid; page-break-after: avoid; }
+  #print-area h2 + table, #print-area .rep-verdict + table { break-before: avoid; page-break-before: avoid; }
+  #print-area td.rep-rowhead, #print-area th.rep-rowhead, #print-area td.rep-text { text-align: left; }
+  /* matrix: fixed layout so 14 allergen columns share the width evenly; long names wrap inside their column */
+  #print-area table.rep-matrix { table-layout: fixed; }
+  #print-area table.rep-matrix th.rep-rowhead, #print-area table.rep-matrix td.rep-rowhead { width: 17%; }
+  #print-area table.rep-matrix thead th { font-size: 8.5px; line-height: 1.15; vertical-align: bottom; overflow-wrap: break-word; word-break: normal; }
+  #print-area table.rep-materials td.rep-text { overflow-wrap: anywhere; }
+  #print-area .rep-head h1 { overflow-wrap: anywhere; }
+  #print-area .rep-note { break-before: avoid; page-break-before: avoid; }
+  /* status chips stay readable on a black-and-white printer */
+  #print-area .chip { border: 1px solid #555; background: #fff !important; color: #000 !important; }
+  /* no blank trailing page */
+  #print-area > :last-child { margin-bottom: 0; padding-bottom: 0; }
+}

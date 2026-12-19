@@ -8,6 +8,16 @@
   var A = AL.Allergens, X = AL.Extract, M = AL.Matrix, S = AL.Store, XLSX = AL.XLSX;
   var I18N = AL.I18n || null;
   function tr(key, vars) { return I18N ? I18N.t(key, vars) : key; }
+  /* 5th pass: allergen names and status words on screen and in print follow the chosen language.
+     Exports (XLSX/CSV) keep the English names so files stay comparable between sites. */
+  function trOr(key, fallback, vars) {
+    if (I18N && I18N.has(key, 'en')) return I18N.t(key, vars);
+    return I18N && vars ? I18N.interpolate(fallback, vars) : fallback;
+  }
+  function aName(id) {
+    var p = preset(), a = A.get(id);
+    return trOr((p === 'us' && a && a.us) ? 'allergen.us.' + id : 'allergen.' + id, A.displayName(id, p));
+  }
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
@@ -134,7 +144,7 @@
 
   function statusChip(st, label) {
     var map = { C: 'st-c', M: 'st-m', CHECK: 'st-chk', N: 'st-n' };
-    var text = label || (st === 'C' ? 'Contains' : st === 'M' ? 'May contain' : st === 'CHECK' ? 'Check' : 'None');
+    var text = label || trOr('status.' + (map[st] ? st : 'N'), st === 'C' ? 'Contains' : st === 'M' ? 'May contain' : st === 'CHECK' ? 'Check' : 'None');
     return '<span class="chip ' + (map[st] || 'st-chk') + '">' + esc(text) + '</span>';
   }
 
@@ -432,8 +442,8 @@
       var cIds = ids.filter(function (id) { return M.materialStatus(m, id) === 'C'; });
       var mIds = ids.filter(function (id) { return M.materialStatus(m, id) === 'M'; });
       var checks = ids.filter(function (id) { return M.materialStatus(m, id) === 'CHECK'; }).length;
-      var chips = cIds.slice(0, 3).map(function (id) { return statusChip('C', A.displayName(id, preset())); }).join(' ');
-      var chipsM = mIds.slice(0, 2).map(function (id) { return statusChip('M', A.displayName(id, preset())); }).join(' ');
+      var chips = cIds.slice(0, 3).map(function (id) { return statusChip('C', aName(id)); }).join(' ');
+      var chipsM = mIds.slice(0, 2).map(function (id) { return statusChip('M', aName(id)); }).join(' ');
       if (cIds.length > 3) chips += ' <span class="tag">+' + (cIds.length - 3) + '</span>';
       return '<tr>' +
         '<td><a href="#/materials/' + esc(m.id) + '"><b>' + esc(m.name) + '</b></a>' +
@@ -508,7 +518,7 @@
       (evIds.length ? evIds.map(function (aid) {
         var st = M.materialStatus(m, aid);
         return '<div style="margin-bottom:14px"><div class="row tight" style="margin-bottom:6px">' +
-          '<b>' + esc(A.displayName(aid, preset())) + '</b>' + statusChip(st) + '</div>' +
+          '<b>' + esc(aName(aid)) + '</b>' + statusChip(st) + '</div>' +
           evidenceBlock(m.evidence[aid]) + '</div>';
       }).join('') : '<p class="muted small">No allergen statement was found in this spec text. That is not the same as "none" — confirm with the supplier.</p>') +
       '</div></div>' +
@@ -522,10 +532,10 @@
       '<div class="stack">' +
       '<div class="card"><div class="card-head"><h2>Your decisions</h2><span class="spacer"></span>' +
       '<span class="small muted">saved as you click</span></div><div class="card-body" style="padding:10px 12px">' +
-      '<table class="data" style="font-size:.85rem"><thead><tr><th>Allergen</th><th style="text-align:center">Status</th></tr></thead><tbody>' +
+      '<table class="data" style="font-size:.85rem"><thead><tr><th>' + esc(tr('report.col.allergen')) + '</th><th style="text-align:center">' + esc(tr('csv.status')) + '</th></tr></thead><tbody>' +
       ids.map(function (aid) {
         var st = M.materialStatus(m, aid);
-        return '<tr><td>' + esc(A.displayName(aid, preset())) +
+        return '<tr><td>' + esc(aName(aid)) +
           (m.evidence && m.evidence[aid] ? ' <span class="tag">cited</span>' : '') + '</td><td style="text-align:center">' +
           '<div class="seg" role="group">' +
           ['C', 'M', 'N', 'CHECK'].map(function (v) {
@@ -618,12 +628,12 @@
         var h = scan.hits[aid];
         return '<label class="row" style="align-items:flex-start;gap:10px;margin-bottom:10px">' +
           '<input type="checkbox" data-scan-accept="' + esc(aid) + '" checked style="width:auto;margin-top:4px">' +
-          '<span style="flex:1"><b>' + esc(A.displayName(aid, preset())) + '</b> ' + statusChip(h.status) +
+          '<span style="flex:1"><b>' + esc(aName(aid)) + '</b> ' + statusChip(h.status) +
           '<div style="margin-top:5px">' + evidenceBlock(h.evidence.slice(0, 2)) + '</div></span></label>';
       }).join('') : '<p class="muted small">No allergen keyword was found. Everything will start as <b>?</b>.</p>') +
       (scan.freeFrom.length ? '<div class="banner" style="margin-top:6px"><span><b>Free-from claims in the text:</b> ' +
         scan.freeFrom.map(function (f) {
-          return '<label class="row tight" style="display:inline-flex;margin-right:10px"><input type="checkbox" data-scan-none="' + esc(f.allergenId) + '"> ' + esc(A.displayName(f.allergenId, preset())) + '</label>';
+          return '<label class="row tight" style="display:inline-flex;margin-right:10px"><input type="checkbox" data-scan-none="' + esc(f.allergenId) + '"> ' + esc(aName(f.allergenId)) + '</label>';
         }).join(' ') + '<div class="small" style="margin-top:4px">Tick to record as None — only do this if the claim is clear and current.</div></span></div>' : '') +
       '<p class="field-hint">Unticked candidates, and every allergen not mentioned, will be saved as <b>?</b> for you to confirm later.</p>' +
       '</div></div>';
@@ -764,7 +774,7 @@
     m.updatedAt = new Date().toISOString();
     upsertMaterial(m).then(function () {
       render();
-      toast(A.displayName(aid, preset()) + ' → ' + (v === 'C' ? 'Contains' : v === 'M' ? 'May contain' : v === 'N' ? 'None' : 'Check'));
+      toast(aName(aid) + ' → ' + (v === 'C' ? 'Contains' : v === 'M' ? 'May contain' : v === 'N' ? 'None' : 'Check'));
     });
   };
 
@@ -908,7 +918,7 @@
         '</select></td>' +
         '<td class="small muted">' + (mat ? (ids.filter(function (aid) {
           return M.materialStatus(mat, aid) === 'C';
-        }).map(function (aid) { return esc(A.displayName(aid, preset())); }).join(', ') || 'no allergens') : '—') + '</td>' +
+        }).map(function (aid) { return esc(aName(aid)); }).join(', ') || 'no allergens') : '—') + '</td>' +
         '<td class="nowrap"><button class="btn btn-ghost btn-sm" data-act="removeRecipeRow" data-id="' + esc(p.id) + '" data-row="' + idx + '">✕</button></td>' +
         '</tr>';
     }).join('');
@@ -918,7 +928,7 @@
       var drivers = cell.drivers.map(function (d) { return d.name + ' (' + (d.status === 'C' ? 'contains' : 'may contain') + ')'; }).join(', ');
       var unresolved = cell.unresolved.map(function (d) { return d.name; }).join(', ');
       var title = [drivers, unresolved ? 'unconfirmed: ' + unresolved : ''].filter(Boolean).join(' · ');
-      return '<tr><td class="row-head">' + esc(A.displayName(aid, preset())) + '</td>' +
+      return '<tr><td class="row-head">' + esc(aName(aid)) + '</td>' +
         '<td style="text-align:center"><span class="chip ' + (cell.status === 'C' ? 'st-c' : cell.status === 'M' ? 'st-m' : cell.status === 'N' ? 'st-n' : 'st-chk') + '" title="' + esc(title) + '">' +
         (cell.status === 'C' ? 'C' : cell.status === 'M' ? 'M' : cell.status === 'N' ? 'N' : 'CHECK') + '</span></td>' +
         '<td class="small">' + (drivers ? esc(drivers) : '<span class="muted">' + (unresolved ? 'unconfirmed: ' + esc(unresolved) : 'no material carries it') + '</span>') + '</td></tr>';
@@ -929,7 +939,7 @@
     }).map(function (aid) {
       var comp = v.computed[aid].status;
       var lab = (p.labelStates || {})[aid] || null;
-      return '<tr><td>' + esc(A.displayName(aid, preset())) + '</td>' +
+      return '<tr><td>' + esc(aName(aid)) + '</td>' +
         '<td style="text-align:center">' + statusChip(comp) + '</td>' +
         '<td style="text-align:center"><div class="seg">' +
         '<button data-act="labelState" data-id="' + esc(aid) + '" data-product="' + esc(p.id) + '" data-v="" class="' + (!lab ? 'on' : '') + '">—</button>' +
@@ -961,7 +971,7 @@
       '<h1 style="margin-top:4px">' + esc(p.name) + '</h1>' +
       '<div class="sub">' + esc(p.sku || 'no SKU') + ' · ' + (p.materials || []).length + ' materials · updated ' + esc((p.updatedAt || '').slice(0, 10)) + '</div></div>' +
       '<div class="spacer"></div>' + verdictChip(v.audit) +
-      '<button class="btn" data-act="printAudit" data-id="' + esc(p.id) + '">Print audit</button>' +
+      '<button class="btn" data-act="printAudit" data-id="' + esc(p.id) + '">' + esc(tr('ui.printAudit')) + '</button>' +
       '<button class="btn" data-act="exportProductXlsx" data-id="' + esc(p.id) + '">Export XLSX</button>' +
       '<button class="btn btn-danger" data-act="deleteProduct" data-id="' + esc(p.id) + '">Delete</button></div>' +
       '<div class="grid-2">' +
@@ -1089,7 +1099,7 @@
       }).join('') + '</select>' +
       '<button class="btn" data-act="exportMatrixCsv">CSV</button>' +
       '<button class="btn" data-act="exportMatrixXlsx">XLSX</button>' +
-      '<button class="btn" data-act="printAllAudit">Print report</button></div>' +
+      '<button class="btn" data-act="printAllAudit">' + esc(tr('ui.printReport')) + '</button></div>' +
       '<div class="banner" style="margin-bottom:14px">C = contains (declared) · M = may contain / shared facility · ? = not confirmed yet · N = none, confirmed per material. ' +
       'Hover a cell to see which material drives it.</div>' +
       (state.products.length ? '<div class="card" style="overflow:hidden"><div class="table-wrap" style="border:0;border-radius:0"><table class="data matrix"><thead><tr>' +
@@ -1097,7 +1107,7 @@
         ids.map(function (aid) {
           var a = A.get(aid) || {};
           var colName = (preset() === 'us' && a.us && a.us.short) ? a.us.short : (a.short || aid);
-          return '<th class="col-allergen" title="' + esc(A.displayName(aid, preset())) + '"><div class="colname">' + esc(colName) + '</div></th>';
+          return '<th class="col-allergen" title="' + esc(aName(aid)) + '"><div class="colname">' + esc(colName) + '</div></th>';
         }).join('') +
         '</tr></thead><tbody>' + rows + '</tbody></table></div></div>'
         : '<div class="empty"><h3>No products to show</h3><button class="btn btn-primary" data-act="openProductModal">Create a product</button></div>');
@@ -1382,63 +1392,66 @@
     var ids = allergenIds();
     var map = materialsById();
     var parts = [];
-    parts.push('<div class="rep-head"><div><h1>' + esc(title || 'Allergen audit report') + '</h1>' +
-      '<div>' + esc(state.settings.workspace || '') + ' · generated ' + today() + ' · ' + esc((A.PRESETS[preset()] || {}).label || 'Custom list') + '</div></div>' +
-      '<div style="text-align:right">AllergenLedger<br><span style="font-size:9px">Decision-support tool, not legal advice</span></div></div>');
+    /* every printed word comes from the dictionary (report.*, verdict.*, severity.*); finding messages are still English */
+    var listLabel = trOr('preset.' + preset(), (A.PRESETS[preset()] || {}).label || tr('report.customList'));
+    parts.push('<div class="rep-head"><div><h1>' + esc(title || tr('report.title.default')) + '</h1>' +
+      '<div>' + esc(tr('report.meta', { workspace: state.settings.workspace || '', date: today(), list: listLabel })) + '</div></div>' +
+      '<div class="rep-brand">AllergenLedger<br><span>' + esc(tr('report.brandNote')) + '</span></div></div>');
 
     products.forEach(function (p) {
       var v = productVerdict(p);
+      var c = v.audit.counts;
       /* one product per section: each product after the first starts on a new page in print */
       parts.push('<section class="rep-product"><h2>' + esc(p.name) + (p.sku ? ' (' + esc(p.sku) + ')' : '') + '</h2>');
-      parts.push('<div style="font-size:10px;margin-bottom:4px">Verdict: <b>' + esc(v.audit.verdict.toUpperCase()) + '</b> · ' +
-        'critical ' + v.audit.counts.critical + ' · high ' + v.audit.counts.high + ' · review ' + v.audit.counts.medium + ' · notes ' + v.audit.counts.low + '</div>');
-      parts.push('<table><thead><tr><th>Allergen</th>' + ids.map(function (id) { return '<th>' + esc(A.displayName(id, preset())) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        '<tr><td style="text-align:left">Record (calculated)</td>' + ids.map(function (id) { return '<td>' + v.computed[id].status + '</td>'; }).join('') + '</tr>' +
-        '<tr><td style="text-align:left">Label declares</td>' + ids.map(function (id) { return '<td>' + ((p.labelStates || {})[id] || '—') + '</td>'; }).join('') + '</tr>' +
-        '<tr><td style="text-align:left">Result</td>' + ids.map(function (id) {
+      parts.push('<div class="rep-verdict">' + esc(tr('report.verdict')) + ': <b>' + esc(trOr('verdict.' + v.audit.verdict, String(v.audit.verdict).toUpperCase())) + '</b> · ' +
+        esc(tr('report.counts', { critical: c.critical, high: c.high, review: c.medium, notes: c.low })) + '</div>');
+      parts.push('<table class="rep-matrix"><thead><tr><th class="rep-rowhead">' + esc(tr('report.col.allergen')) + '</th>' + ids.map(function (id) { return '<th>' + esc(aName(id)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        '<tr><td class="rep-rowhead">' + esc(tr('report.row.record')) + '</td>' + ids.map(function (id) { return '<td>' + v.computed[id].status + '</td>'; }).join('') + '</tr>' +
+        '<tr><td class="rep-rowhead">' + esc(tr('report.row.label')) + '</td>' + ids.map(function (id) { return '<td>' + ((p.labelStates || {})[id] || '—') + '</td>'; }).join('') + '</tr>' +
+        '<tr><td class="rep-rowhead">' + esc(tr('report.row.result')) + '</td>' + ids.map(function (id) {
           var f = v.audit.findings.filter(function (x) { return x.allergenId === id && x.severity !== 'low'; });
           return '<td>' + (f.length ? '✗' : '✓') + '</td>';
         }).join('') + '</tr></tbody></table>');
 
-      parts.push('<h2>Findings</h2>');
-      if (!v.audit.findings.length) parts.push('<div class="rep-finding">No findings.</div>');
+      parts.push('<h2>' + esc(tr('report.findings')) + '</h2>');
+      if (!v.audit.findings.length) parts.push('<div class="rep-finding">' + esc(tr('report.noFindings')) + '</div>');
       v.audit.findings.forEach(function (f) {
-        parts.push('<div class="rep-finding"><b>' + esc(f.severity.toUpperCase()) + '</b> — ' + esc(f.message) + '</div>');
+        parts.push('<div class="rep-finding"><b>' + esc(trOr('severity.' + f.severity, String(f.severity).toUpperCase())) + '</b> — ' + esc(f.message) + '</div>');
       });
 
-      parts.push('<h2>Materials &amp; specs</h2>');
-      parts.push('<table><thead><tr><th>Material</th><th>Supplier</th><th>Spec date</th><th>Age (days)</th><th>Next review</th><th>Allergens (C/M)</th></tr></thead><tbody>' +
+      parts.push('<h2>' + esc(tr('report.materials')) + '</h2>');
+      parts.push('<table class="rep-materials"><thead><tr>' + ['material', 'supplier', 'specDate', 'age', 'nextReview', 'allergensCM'].map(function (k) {
+        return '<th>' + esc(tr('report.col.' + k)) + '</th>';
+      }).join('') + '</tr></thead><tbody>' +
         (p.materials || []).map(function (item) {
           var m = map[item.materialId];
           if (!m) return '';
           var age = M.specAge(m, today(), state.settings.reviewDays);
           var list = ids.map(function (id) {
             var st = M.materialStatus(m, id);
-            return st === 'C' || st === 'M' ? A.displayName(id, preset()) + ' (' + st + ')' : '';
+            return st === 'C' || st === 'M' ? aName(id) + ' (' + st + ')' : '';
           }).filter(Boolean).join(', ');
-          return '<tr><td style="text-align:left">' + esc(m.name) + '</td><td style="text-align:left">' + esc(m.supplier || '') + '</td>' +
+          return '<tr><td class="rep-text">' + esc(m.name) + '</td><td class="rep-text">' + esc(m.supplier || '') + '</td>' +
             '<td>' + esc(m.specDate || '—') + '</td><td>' + (age.days == null ? '—' : age.days) + '</td><td>' + esc(age.nextReview || '—') + '</td>' +
-            '<td style="text-align:left">' + esc(list || 'none') + '</td></tr>';
+            '<td class="rep-text">' + esc(list || tr('report.none')) + '</td></tr>';
         }).join('') + '</tbody></table>');
       parts.push('</section>');
     });
 
-    parts.push('<div class="rep-note">C = contains · M = may contain / shared facility · N = none (confirmed per material) · CHECK = not confirmed. ' +
-      'Allergen statements and spec dates are taken from the documents the user entered; this report is a decision-support record, not a legal or regulatory opinion. ' +
-      'Printed by the user for internal QA and audit purposes.</div>');
+    parts.push('<div class="rep-note">' + esc(tr('report.legend')) + ' ' + esc(tr('report.note')) + ' ' + esc(tr('report.printedBy')) + '</div>');
     return parts.join('');
   }
 
   ACTIONS.printAudit = function (el) {
     var p = productById(el.getAttribute('data-id'));
     if (!p) return;
-    fillPrintArea(reportHtml([p], 'Allergen audit — ' + p.name));
+    fillPrintArea(reportHtml([p], tr('report.title.one', { name: p.name })));
     window.print();
   };
 
   ACTIONS.printAllAudit = function () {
-    if (!state.products.length) { toast('No products to print', true); return; }
-    fillPrintArea(reportHtml(state.products, 'Allergen matrix & audit report'));
+    if (!state.products.length) { toast(tr('report.noProducts'), true); return; }
+    fillPrintArea(reportHtml(state.products, tr('report.title.all')));
     window.print();
   };
 
@@ -1454,8 +1467,8 @@
     var area = $('#print-area');
     if (!area || area.getAttribute('data-filled') === '1' || !state.settings) return;
     area.innerHTML = state.products.length
-      ? reportHtml(state.products, 'Allergen matrix & audit report')
-      : '<p>No products yet. Add a product (or load a sample) to print the allergen matrix and audit report.</p>';
+      ? reportHtml(state.products, tr('report.title.all'))
+      : '<p>' + esc(tr('report.empty')) + '</p>';
   });
   window.addEventListener('afterprint', function () {
     var area = $('#print-area');
