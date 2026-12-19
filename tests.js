@@ -916,10 +916,12 @@
         });
       }
       var pages = {};
-      return Promise.all([getText('index.html'), getText('assets/js/landing.js'), getText('assets/css/site.css'), getText('assets/css/app.css')])
+      return Promise.all([getText('index.html'), getText('assets/js/landing.js'), getText('assets/css/site.css'), getText('assets/css/app.css'),
+        getText('assets/js/app.js'), getText('assets/js/csv-import-ui.js'), getText('assets/js/i18n-dict.js')])
         .then(function (t) {
           pages.doc = new DOMParser().parseFromString(t[0], 'text/html');
           pages.landing = t[1]; pages.css = t[2]; pages.appCss = t[3];
+          pages.appJs = t[4]; pages.csvUi = t[5]; pages.dict = t[6];
         }, function (err) { pages.error = err; })
         .then(function () {
           function need() { if (pages.error) throw pages.error; return pages.doc; }
@@ -1000,6 +1002,46 @@
               assert(L.indexOf('autocapitalize="off"') !== -1, 'no auto-capitalised address');
               assert(L.indexOf("e.key === 'Enter'") !== -1, 'Enter submits');
               assert(L.indexOf("e.key !== 'Escape'") !== -1, 'Escape closes');
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('landing example quotes are labelled as illustrative, not customer reviews', function () {
+              var grid = need().querySelector('.quote-grid');
+              assert(grid, 'quote grid');
+              var quotes = grid.querySelectorAll('.quote');
+              eq(quotes.length, 3);
+              Array.prototype.forEach.call(quotes, function (q, i) {
+                var tag = q.querySelector('span .quote-tag');
+                assert(tag && tag.textContent.trim() === 'Illustrative example', 'quote ' + (i + 1) + ' carries the label');
+              });
+              var note = grid.nextElementSibling;
+              assert(note && note.classList.contains('quote-note'), 'note right after the grid');
+              assert(/not quotes from named customers/.test(note.textContent) && /not product reviews/.test(note.textContent), 'note says what they are not');
+              assert(/\.quote \.quote-tag \{/.test(pages.css), 'label is styled');
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('landing import and backup copy matches what the app actually does', function () {
+              var doc = need();
+              var how = doc.querySelector('#how .section-head p').textContent;
+              assert(!/no import template/i.test(how), 'no claim that there is no import template');
+              assert(/Import CSV/.test(how) && /CSV template/.test(how), 'mentions Import CSV and its template');
+              assert(pages.appJs.indexOf('data-act="importMaterialsCsv"') !== -1, 'app has the Import CSV button');
+              assert(pages.csvUi.indexOf('data-ci="template"') !== -1, 'import dialog has a template download');
+              assert(/"csv\.template": "Download template"/.test(pages.dict), 'English label of the template button');
+              var faq = Array.prototype.filter.call(doc.querySelectorAll('#faq details.faq'), function (d) {
+                return /browser storage is cleared/.test(d.querySelector('summary').textContent);
+              })[0];
+              assert(faq, 'storage FAQ exists');
+              var a = faq.querySelector('p').textContent;
+              assert(!/reminds you before/i.test(a) && !/header of Settings/i.test(a), 'no reminder or header-button claim');
+              assert(/Backup & restore/.test(a) && /Export JSON/.test(a) && /Import JSON/.test(a), 'names the real Settings controls');
+              assert(pages.appJs.indexOf('Backup &amp; restore') !== -1, 'Settings card is called Backup & restore');
+              assert(pages.appJs.indexOf('>Export JSON<') !== -1 && pages.appJs.indexOf('>Import JSON<') !== -1, 'Export/Import JSON buttons exist');
+              assert(/does not remind you/.test(a), 'says there is no automatic reminder');
+              assert(/Replace this workspace with the sample pack\? Export a JSON backup first/.test(pages.appJs), 'sample pack asks first and suggests a backup');
+              assert(/Export a backup first if you need it/.test(pages.appJs), 'delete asks first and suggests a backup');
+              assert(/Import CSV only adds/.test(a), 'CSV import is described as add-only');
               return Promise.resolve();
             });
           });
