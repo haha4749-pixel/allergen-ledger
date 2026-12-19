@@ -383,10 +383,12 @@ def run():
             "supplier-allergen-questionnaire-template.html",
             "allergen-declaration-template.html",
             "allergen-risk-assessment-template.html",
+            "ingredient-substitution-allergen-checklist.html",
+            "customer-allergen-questionnaire-answers.html",
         ]
         page.goto(BASE + "guides/index.html", wait_until="load")
         cards = page.locator("a.guide-card").count()
-        check("guides index renders with fifteen guide cards", cards == 15, f"{cards} cards")
+        check("guides index renders with seventeen guide cards", cards == 17, f"{cards} cards")
         check("every guide is linked from the guides index",
               all(page.locator(f'a.guide-card[href="{s}"]').count() == 1 for s in GUIDE_SLUGS))
         for slug in GUIDE_SLUGS:
