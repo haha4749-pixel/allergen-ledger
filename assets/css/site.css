@@ -394,5 +394,5 @@ body.has-sticky-cta footer.site { padding-bottom: 96px; }
 @media (max-width: 720px) {
   .qc-lists, .qc-list { grid-template-columns: 1fr; }
   .qc-box { padding: 16px; }
-  .qc-next-cta .btn { flex: 1 1 100%; justify-content: center; text-align: center; }
+  .qc-next-cta .btn { flex: 1 1 100%; justify-content: center; text-align: center; white-space: normal; }
 }

@@ -534,6 +534,15 @@ def run():
         mob.set_viewport_size({"width": 390, "height": 844})
         mob.goto(BASE + "index.html", wait_until="load")
         mob.screenshot(path=os.path.join(QA, "11-mobile-landing.png"))
+        # quick check result on a phone: the long ES/FR save labels must wrap, not scroll sideways
+        qc_overflow = []
+        for lang in ("en", "es", "fr"):
+            mob.goto(BASE + "index.html?lang=" + lang, wait_until="load")
+            mob.click('[data-qc-example="cookie"]')
+            mob.wait_for_selector('[data-qc-result]:not([hidden]) .qc-verdict', timeout=10000)
+            qc_overflow.append((lang, mob.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")))
+        check("mobile quick check result does not overflow horizontally (EN/ES/FR)", all(o <= 2 for _, o in qc_overflow),
+              ", ".join("%s %dpx" % (l, o) for l, o in qc_overflow))
         mob.goto(BASE + "app.html?sample=1#/matrix", wait_until="load")
         mob.wait_for_selector("table.matrix")
         mob.screenshot(path=os.path.join(QA, "12-mobile-matrix.png"))
