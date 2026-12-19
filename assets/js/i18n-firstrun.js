@@ -56,7 +56,10 @@
       "faq.pro.q": "What does Pro unlock that Free does not?",
       "faq.pro.a": "Room, nothing else. Free keeps 10 materials and 1 product; Pro keeps 300 materials and 30 products for ${monthly}/month or ${annual}/year. The label audit, XLSX and CSV export, the print audit report and the JSON backup are the same on both plans. Change history is on the roadmap, not in this build.",
       "faq.try.q": "Can I try it before paying?",
-      "faq.try.a": "Yes. The sample workspace opens with Pro limits, so you can work through all of its products, run the label audit and print the report. When you are ready for your own records, clear the sample (Start my own in the walkthrough, Clear and start empty in the sample banner, or Settings → Backup & restore → Delete all data) and you are on the Free plan. If you buy Pro and it does not fit, there is a 14-day refund."
+      "faq.try.a": "Yes. The sample workspace opens with Pro limits, so you can work through all of its products, run the label audit and print the report. When you are ready for your own records, clear the sample (Start my own in the walkthrough, Clear and start empty in the sample banner, or Settings → Backup & restore → Delete all data) and you are on the Free plan. If you buy Pro and it does not fit, there is a 14-day refund.",
+      "landing.sib.h": "Other tools from the same maker",
+      "landing.sib.coa": "CoaDesk: lot release decisions against each customer’s specification",
+      "landing.sib.cert": "CertLedger: supplier certificate expiry tracking and audit packs"
     },
     "es": {
       "fr.and": "y",
@@ -101,7 +104,10 @@
       "faq.pro.q": "¿Qué desbloquea Pro que Free no tenga?",
       "faq.pro.a": "Espacio, nada más. Free guarda 10 materias primas y 1 producto; Pro guarda 300 materias primas y 30 productos por {monthly} US$ al mes o {annual} US$ al año. La auditoría de etiqueta, la exportación XLSX y CSV, el informe de auditoría impreso y la copia de seguridad JSON son iguales en ambos planes. El historial de cambios está en la hoja de ruta, no en esta versión.",
       "faq.try.q": "¿Puedo probarlo antes de pagar?",
-      "faq.try.a": "Sí. El espacio de ejemplo se abre con los límites de Pro, así que puede recorrer todos sus productos, ejecutar la auditoría de etiqueta e imprimir el informe. Cuando quiera pasar a sus propios registros, borre el ejemplo («Empezar el mío, gratis» en el recorrido, «Clear and start empty» en el aviso del ejemplo, o Ajustes → Backup & restore → Delete all data) y quedará en el plan Free. Si compra Pro y no le sirve, tiene un reembolso en 14 días."
+      "faq.try.a": "Sí. El espacio de ejemplo se abre con los límites de Pro, así que puede recorrer todos sus productos, ejecutar la auditoría de etiqueta e imprimir el informe. Cuando quiera pasar a sus propios registros, borre el ejemplo («Empezar el mío, gratis» en el recorrido, «Clear and start empty» en el aviso del ejemplo, o Ajustes → Backup & restore → Delete all data) y quedará en el plan Free. Si compra Pro y no le sirve, tiene un reembolso en 14 días.",
+      "landing.sib.h": "Otras herramientas del mismo creador",
+      "landing.sib.coa": "CoaDesk: decisiones de liberación de lotes según la especificación de cada cliente",
+      "landing.sib.cert": "CertLedger: seguimiento de vencimientos de certificados de proveedores y paquetes de auditoría"
     },
     "fr": {
       "fr.and": "et",
@@ -146,7 +152,10 @@
       "faq.pro.q": "Que débloque Pro par rapport à Free ?",
       "faq.pro.a": "De la place, rien d'autre. Free conserve 10 matières premières et 1 produit ; Pro conserve 300 matières premières et 30 produits pour {monthly} $ US par mois ou {annual} $ US par an. L'audit d'étiquette, l'export XLSX et CSV, le rapport d'audit imprimé et la sauvegarde JSON sont identiques dans les deux formules. L'historique des modifications est prévu, mais pas dans cette version.",
       "faq.try.q": "Puis-je l'essayer avant de payer ?",
-      "faq.try.a": "Oui. L'espace d'exemple s'ouvre avec les limites de Pro : vous pouvez parcourir tous ses produits, lancer l'audit d'étiquette et imprimer le rapport. Quand vous passez à vos propres enregistrements, effacez l'exemple (« Commencer le mien, gratuitement » dans la visite guidée, « Clear and start empty » dans le bandeau de l'exemple, ou Réglages → Backup & restore → Delete all data) et vous êtes sur la formule Free. Si vous achetez Pro et que cela ne vous convient pas, vous avez 14 jours pour être remboursé."
+      "faq.try.a": "Oui. L'espace d'exemple s'ouvre avec les limites de Pro : vous pouvez parcourir tous ses produits, lancer l'audit d'étiquette et imprimer le rapport. Quand vous passez à vos propres enregistrements, effacez l'exemple (« Commencer le mien, gratuitement » dans la visite guidée, « Clear and start empty » dans le bandeau de l'exemple, ou Réglages → Backup & restore → Delete all data) et vous êtes sur la formule Free. Si vous achetez Pro et que cela ne vous convient pas, vous avez 14 jours pour être remboursé.",
+      "landing.sib.h": "Autres outils du même éditeur",
+      "landing.sib.coa": "CoaDesk : décisions de libération des lots selon la spécification de chaque client",
+      "landing.sib.cert": "CertLedger : suivi des échéances des certificats fournisseurs et dossiers d’audit"
     }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

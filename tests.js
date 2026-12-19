@@ -1377,7 +1377,7 @@
               return Promise.resolve();
             });
           }).then(function () {
-            return asyncTest('landing with ?lang=es and ?lang=fr: the five places change language, the rest stays English', function () {
+            return asyncTest('landing with ?lang=es and ?lang=fr: the five places and the same-maker box change language, links carry ?lang=, the rest stays English', function () {
               var saved = null;
               try { saved = localStorage.getItem(IN.STORE_KEY); } catch (e) { saved = null; }
               function open(lang) {
@@ -1396,16 +1396,21 @@
                   var hero = d.querySelector('.hero .hero-cta a.btn-primary');
                   eq(norm(hero.textContent), IN.t('landing.try', null, lang), lang + ' hero button');
                   eq(hero.getAttribute('lang'), lang, lang + ' hero lang attribute');
-                  eq(hero.getAttribute('href'), 'app.html?sample=1', lang + ' same link');
+                  eq(hero.getAttribute('href'), 'app.html?sample=1&lang=' + lang, lang + ' link carries the language into the app');
                   eq(norm(d.querySelector('.hero p.hero-try').textContent), IN.t('landing.tryNote', null, lang), lang + ' note');
                   var pro = Array.prototype.filter.call(d.querySelectorAll('#faq details.faq summary'), function (s) { return norm(s.textContent) === IN.t('faq.pro.q', null, lang); })[0];
                   assert(pro, lang + ' Pro question translated');
                   eq(norm(pro.parentNode.querySelector('p').textContent), IN.t('faq.pro.a', vars, lang), lang + ' Pro answer with the price');
                   var tr = Array.prototype.filter.call(d.querySelectorAll('#faq details.faq summary'), function (s) { return norm(s.textContent) === IN.t('faq.try.q', null, lang); })[0];
                   assert(tr && norm(tr.parentNode.querySelector('p').textContent) === IN.t('faq.try.a', null, lang), lang + ' try answer');
-                  var ends = Array.prototype.filter.call(d.querySelectorAll('a.btn-primary[href="app.html?sample=1"]'), function (a) { return norm(a.textContent) === IN.t('landing.tryEnd', null, lang); });
+                  var ends = Array.prototype.filter.call(d.querySelectorAll('a.btn-primary[href="app.html?sample=1&lang=' + lang + '"]'), function (a) { return norm(a.textContent) === IN.t('landing.tryEnd', null, lang); });
                   eq(ends.length, 1, lang + ' closing button');
-                  eq(d.querySelectorAll('[lang="' + lang + '"]').length, 7, lang + ' exactly hero button, note, closing button and two FAQ entries');
+                  eq(d.querySelectorAll('a[href="app.html?sample=1"]').length, 0, lang + ' every one-click link carries the language');
+                  var sib = d.querySelector('[data-sibling-tools]');
+                  eq(norm(sib.querySelector('h2').textContent), IN.t('landing.sib.h', null, lang), lang + ' same-maker heading');
+                  deepEq(Array.prototype.map.call(sib.querySelectorAll('a'), function (a) { return a.getAttribute('href'); }),
+                    ['https://haha4749-pixel.github.io/coa-desk/?lang=' + lang, 'https://haha4749-pixel.github.io/cert-ledger/?lang=' + lang], lang + ' sibling links');
+                  eq(d.querySelectorAll('[lang="' + lang + '"]').length, 10, lang + ' exactly hero button, note, closing button, two FAQ entries and the same-maker box (heading, two lines)');
                   eq(d.documentElement.getAttribute('lang'), 'en', lang + ' page stays lang=en');
                   eq(norm(d.querySelector('.hero h1').textContent), norm(need().querySelector('.hero h1').textContent), lang + ' headline untouched');
                   f.parentNode.removeChild(f);

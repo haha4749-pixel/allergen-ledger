@@ -246,6 +246,22 @@
         put($('p', d), k + '.a');
       });
     });
+    /* 0010: the same-maker box in the visitor's language, and the one-click buttons and the
+       sibling tool links carry ?lang= so the app and the other two tools open in it too */
+    var sib = $('[data-sibling-tools]');
+    if (sib) {
+      var sibKeys = Object.keys(I.dicts[I.DEFAULT]).filter(function (k) { return /^landing\.sib\./.test(k); });
+      $$('h2, span', sib).forEach(function (n) {
+        var en = n.textContent.trim();
+        sibKeys.forEach(function (k) { if (I.t(k, null, 'en') === en) put(n, k); });
+      });
+    }
+    if (I.withLang) {
+      $$('a[href^="app.html"]').concat(sib ? $$('a', sib) : []).forEach(function (a) {
+        var h = a.getAttribute('href'), next = I.withLang(h, l);
+        if (next !== h) a.setAttribute('href', next);
+      });
+    }
     return l;
   }
   applyLandingLang();

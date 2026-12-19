@@ -352,3 +352,10 @@ body.has-sticky-cta footer.site { padding-bottom: 96px; }
 
 /* one-click sample: say what the visitor will see after the click */
 .hero-try { font-size: .86rem; color: var(--ink-2); margin: -4px 0 14px; max-width: 56ch; line-height: 1.55; }
+
+/* same-maker box on the landing (the guides carry the same box, styled in guides.css) */
+.sibling-sec { padding: 6px 0 34px; }
+.sibling-sec .sibling-tools { border-top: 1px solid var(--line); padding-top: 18px; font-size: .9rem; }
+.sibling-sec .sibling-tools h2 { font-size: 1rem; margin: 0 0 10px; }
+.sibling-sec .sibling-tools ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; }
+.sibling-sec .sibling-tools span { color: var(--muted); }
