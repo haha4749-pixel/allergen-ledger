@@ -144,7 +144,7 @@
       "cs.ba.r7.a": "Un informe de auditoría A4 para imprimir o guardar como PDF, exportación CSV/XLSX y una copia de seguridad JSON.",
       "cs.cta.h": "Ahora compruebe su propia etiqueta.",
       "cs.cta.qc": "Pegue su etiqueta en la comprobación rápida ↑",
-      "cs.cta.pro": "Ver Pro, ${monthly}/mes o ${annual}/año",
+      "cs.cta.pro": "Ver Pro, {monthly} US$ al mes o {annual} US$ al año",
       "cs.cta.fine": "Free cubre 1 producto y 10 materias primas con todas las funciones. Pro cubre 30 productos y 300 materias primas, con reembolso en 14 días."
     },
     "fr": {
@@ -213,7 +213,7 @@
       "cs.ba.r7.a": "Un rapport d'audit A4 à imprimer ou enregistrer en PDF, des exports CSV/XLSX et une sauvegarde JSON.",
       "cs.cta.h": "Vérifiez maintenant votre propre étiquette.",
       "cs.cta.qc": "Collez votre étiquette dans la vérification rapide ↑",
-      "cs.cta.pro": "Voir Pro, ${monthly}/mois ou ${annual}/an",
+      "cs.cta.pro": "Voir Pro, {monthly} $ US par mois ou {annual} $ US par an",
       "cs.cta.fine": "Free couvre 1 produit et 10 matières avec toutes les fonctions. Pro couvre 30 produits et 300 matières, avec remboursement sous 14 jours."
     }
   });

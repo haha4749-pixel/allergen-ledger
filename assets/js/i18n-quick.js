@@ -75,9 +75,9 @@
       "qc.n.truncated": "Solo se comprobaron los primeros {n} caracteres.",
       "qc.n.blank": "«No mencionado» no es «libre de»: significa que nadie lo ha confirmado todavía. Es una comprobación por palabras clave, no asesoramiento legal.",
       "qc.next.h": "Conviértalo en un registro que pueda enseñar a un auditor.",
-      "qc.next.p": "Guárdelo en la aplicación como materia prima, confirme cada alérgeno, añádalo a un producto, ejecute la auditoría de etiqueta y después imprima el informe de auditoría (o guárdelo en PDF) y exporte CSV o XLSX. El plan gratuito cubre 1 producto y 10 materias primas. Para toda su gama, Pro cuesta {monthly} $/mes: 30 productos y 300 materias primas.",
+      "qc.next.p": "Guárdelo en la aplicación como materia prima, confirme cada alérgeno, añádalo a un producto, ejecute la auditoría de etiqueta y después imprima el informe de auditoría (o guárdelo en PDF) y exporte CSV o XLSX. El plan gratuito cubre 1 producto y 10 materias primas. Para toda su gama, Pro cuesta {monthly} US$ al mes: 30 productos y 300 materias primas.",
       "qc.next.save": "Guardar esta comprobación en la aplicación →",
-      "qc.next.pro": "Ver Pro, {monthly} $/mes",
+      "qc.next.pro": "Ver Pro, {monthly} US$ al mes",
       "qc.next.fine": "Sin cuenta. El texto pasa a la aplicación solo en esta pestaña y nunca se sube. Pro incluye reembolso en 14 días.",
       "qc.app.name": "Comprobación rápida {date}",
       "qc.app.hint": "Desde la comprobación rápida: el texto ya está pegado y analizado. Confirme cada alérgeno y cree la materia prima."
@@ -112,9 +112,9 @@
       "qc.n.truncated": "Seuls les {n} premiers caractères ont été vérifiés.",
       "qc.n.blank": "« Non mentionné » ne veut pas dire « sans » : personne ne l'a encore confirmé. C'est une vérification par mots-clés, pas un avis juridique.",
       "qc.next.h": "Faites-en un registre à montrer à un auditeur.",
-      "qc.next.p": "Enregistrez-le dans l'application comme matière première, confirmez chaque allergène, ajoutez-le à un produit, lancez l'audit d'étiquette, puis imprimez le rapport d'audit (ou enregistrez-le en PDF) et exportez en CSV ou XLSX. Le plan gratuit couvre 1 produit et 10 matières premières. Pour toute votre gamme, Pro coûte {monthly} $/mois : 30 produits et 300 matières premières.",
+      "qc.next.p": "Enregistrez-le dans l'application comme matière première, confirmez chaque allergène, ajoutez-le à un produit, lancez l'audit d'étiquette, puis imprimez le rapport d'audit (ou enregistrez-le en PDF) et exportez en CSV ou XLSX. Le plan gratuit couvre 1 produit et 10 matières premières. Pour toute votre gamme, Pro coûte {monthly} $ US par mois : 30 produits et 300 matières premières.",
       "qc.next.save": "Enregistrer cette vérification dans l'application →",
-      "qc.next.pro": "Voir Pro, {monthly} $/mois",
+      "qc.next.pro": "Voir Pro, {monthly} $ US par mois",
       "qc.next.fine": "Sans compte. Le texte passe à l'application dans cet onglet seulement et n'est jamais envoyé. Pro est remboursable sous 14 jours.",
       "qc.app.name": "Vérification rapide {date}",
       "qc.app.hint": "Depuis la vérification rapide : le texte est collé et analysé. Confirmez chaque allergène, puis créez la matière première."
