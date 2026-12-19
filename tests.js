@@ -641,6 +641,77 @@
     eq(JSON.stringify(AL.SAMPLE), before);
     assert(SP.build('sauces', PACK_DAY).materials[0].name !== 'CHANGED');
   });
+  /* ============ 9a. 0011 landing quick check (FDA Big 9 / EU 14, EN/ES/FR, no upload) ============ */
+  group('Quick check — landing, 10 seconds, no sign-up');
+
+  var QC = AL.QuickCheck;
+
+  test('quick check lists the FDA Big 9 and the EU 14 in their own order', function () {
+    var r = QC.check(QC.example('cookie', 'en'));
+    eq(r.us.length, 9, 'Big 9');
+    eq(r.eu.length, 14, 'EU 14');
+    deepEq(r.us.map(function (x) { return x.id; }), A.PRESETS.us.ids, 'US order');
+    deepEq(r.eu.map(function (x) { return x.id; }), A.PRESETS.eu.ids, 'EU order');
+  });
+
+  test('cookie example: contains wheat, milk, egg, soy; may contain peanut and tree nuts', function () {
+    ['en', 'es', 'fr'].forEach(function (l) {
+      var r = QC.check(QC.example('cookie', l));
+      var st = {}; r.eu.forEach(function (x) { st[x.id] = x.status; });
+      ['gluten', 'milk', 'eggs', 'soybeans'].forEach(function (id) { eq(st[id], 'C', l + ' ' + id); });
+      ['peanuts', 'tree_nuts'].forEach(function (id) { eq(st[id], 'M', l + ' ' + id); });
+      eq(r.verdict, 'contains', l + ' verdict');
+    });
+  });
+
+  test('sauce example names EU-only allergens and a sesame hit in every language', function () {
+    ['en', 'es', 'fr'].forEach(function (l) {
+      var r = QC.check(QC.example('sauce', l));
+      assert(r.euOnly.indexOf('mustard') !== -1, l + ' mustard is EU-only');
+      eq(r.eu.filter(function (x) { return x.id === 'sesame'; })[0].status, 'C', l + ' sesame');
+      assert(r.counts.eu.found > r.counts.us.found, l + ' EU 14 finds more than the Big 9');
+    });
+  });
+
+  test('a free-from claim is reported as a claim, never as "none"; blank text is empty', function () {
+    var r = QC.check(QC.example('snack', 'en'));
+    deepEq(r.freeFrom, ['gluten'], 'free-from claim');
+    eq(r.eu.filter(function (x) { return x.id === 'gluten'; })[0].status, '', 'gluten stays not mentioned');
+    eq(QC.check('   ').verdict, 'empty');
+    eq(QC.check('water, salt, rice').verdict, 'none');
+  });
+
+  test('result panel: verdict, both lists, the app and Pro links, and no network calls', function () {
+    var html = QC.renderHtml(QC.check(QC.example('cookie', 'fr')), 'fr', { app: 'app.html?quick=1&lang=fr', pro: '#pricing' });
+    assert(html.indexOf('data-list="us"') !== -1 && html.indexOf('data-list="eu"') !== -1, 'two lists');
+    assert(html.indexOf('href="app.html?quick=1&amp;lang=fr"') !== -1, 'app link keeps the language');
+    assert(html.indexOf('href="#pricing"') !== -1, 'Pro link to pricing');
+    assert(/Peut contenir/.test(html) && /19/.test(html), 'French text and the Pro price');
+    assert(!/https?:/.test(html), 'no external URL in the panel');
+  });
+
+  test('handoff to the app: sessionStorage only, read once, capped', function () {
+    var mem = {}, store = { setItem: function (k, v) { mem[k] = v; }, getItem: function (k) { return mem[k] == null ? null : mem[k]; }, removeItem: function (k) { delete mem[k]; } };
+    eq(QC.handoff(store, 'Contains milk.'), true);
+    eq(QC.take(store), 'Contains milk.');
+    eq(QC.take(store), null, 'removed after the first read');
+    eq(QC.handoff(store, '   '), false, 'blank text is not handed over');
+    QC.handoff(store, new Array(QC.MAX_CHARS + 50).join('a'));
+    eq(QC.take(store).length, QC.MAX_CHARS, 'capped');
+  });
+
+  test('quick check text: EN, ES and FR carry the same qc.* keys and placeholders', function () {
+    var IQ = AL.I18n, en = Object.keys(IQ.dicts.en).filter(function (k) { return /^qc\./.test(k); });
+    assert(en.length >= 30, 'qc keys present');
+    ['es', 'fr'].forEach(function (l) {
+      en.forEach(function (k) {
+        assert(IQ.has(k, l), l + ' has ' + k);
+        var ph = function (s) { return (String(s).match(/\{\w+\}/g) || []).sort().join(); };
+        eq(ph(IQ.t(k, null, l)), ph(IQ.t(k, null, 'en')), l + ' placeholders ' + k);
+      });
+    });
+  });
+
   /* ============ 9b. landing pricing copy and phone CTA rules ============ */
   group('Landing — pricing copy');
 
@@ -1410,7 +1481,12 @@
                   eq(norm(sib.querySelector('h2').textContent), IN.t('landing.sib.h', null, lang), lang + ' same-maker heading');
                   deepEq(Array.prototype.map.call(sib.querySelectorAll('a'), function (a) { return a.getAttribute('href'); }),
                     ['https://haha4749-pixel.github.io/coa-desk/?lang=' + lang, 'https://haha4749-pixel.github.io/cert-ledger/?lang=' + lang], lang + ' sibling links');
-                  eq(d.querySelectorAll('[lang="' + lang + '"]').length, 10, lang + ' exactly hero button, note, closing button, two FAQ entries and the same-maker box (heading, two lines)');
+                  /* 0011: the quick check box follows the language as a whole (one lang attribute on the box) and its hero link gets its own */
+                  var qcBox = d.querySelector('[data-quick-check]');
+                  eq(qcBox.getAttribute('lang'), lang, lang + ' quick check box lang attribute');
+                  eq(norm(qcBox.querySelector('h2').textContent), IN.t('qc.h', null, lang), lang + ' quick check heading');
+                  eq(norm(d.querySelector('.hero-qc a').textContent), IN.t('qc.hero', null, lang), lang + ' hero link to the quick check');
+                  eq(Array.prototype.filter.call(d.querySelectorAll('[lang="' + lang + '"]'), function (n) { return !qcBox.contains(n) && n !== qcBox; }).length, 11, lang + ' exactly hero button, note, closing button, two FAQ entries, the same-maker box (heading, two lines) and the quick check link');
                   eq(d.documentElement.getAttribute('lang'), 'en', lang + ' page stays lang=en');
                   eq(norm(d.querySelector('.hero h1').textContent), norm(need().querySelector('.hero h1').textContent), lang + ' headline untouched');
                   f.parentNode.removeChild(f);

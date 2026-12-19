@@ -57,6 +57,7 @@
         <a class="btn btn-lg" href="#how">See how it works</a>
       </div>
       <p class="hero-try">Opens a sample bakery with the label audit already run. The first screen shows the soy declaration missing from its cookie label, and what Free and Pro would mean for a workspace that size.</p>
+      <p class="hero-qc"><a href="#quick-check" data-qc-t="qc.hero">Or check one ingredient list in 10 seconds, no sign-up ↓</a></p>
       <div class="hero-micro">
         <span>No account</span>
         <span>Nothing leaves your browser</span>
@@ -88,6 +89,35 @@
     </div>
   </div>
 </header>
+
+<section id="quick-check" class="qc-sec">
+  <div class="wrap">
+    <div class="qc-box" data-quick-check>
+      <div class="qc-head">
+        <div>
+          <div class="eyebrow" data-qc-t="qc.eyebrow">Quick check · 10 seconds · no sign-up</div>
+          <h2 data-qc-t="qc.h">Does this ingredient list name an allergen?</h2>
+        </div>
+        <div class="qc-lang" role="group" aria-label="Language of the quick check" data-qc-langs>
+          <button type="button" data-qc-lang="en" aria-pressed="true" lang="en">EN</button>
+          <button type="button" data-qc-lang="es" aria-pressed="false" lang="es">ES</button>
+          <button type="button" data-qc-lang="fr" aria-pressed="false" lang="fr">FR</button>
+        </div>
+      </div>
+      <p class="qc-intro" data-qc-t="qc.p">Paste an ingredient list, an allergen statement or a paragraph of a supplier spec, or press an example. It is checked against the FDA Big 9 and the EU 14 in this browser; nothing is uploaded.</p>
+      <div class="qc-examples">
+        <span class="small muted" data-qc-t="qc.examples">Try an example:</span>
+        <button type="button" class="btn btn-sm" data-qc-example="cookie" data-qc-t="qc.ex.cookie">Cookie label</button>
+        <button type="button" class="btn btn-sm" data-qc-example="sauce" data-qc-t="qc.ex.sauce">Teriyaki sauce</button>
+        <button type="button" class="btn btn-sm" data-qc-example="snack" data-qc-t="qc.ex.snack">Seafood crackers</button>
+      </div>
+      <textarea class="qc-input" data-qc-input rows="4" maxlength="20000" aria-label="Ingredient list or allergen statement" placeholder="Ingredients: wheat flour, butter (milk), sugar, soy lecithin… May contain peanuts."></textarea>
+      <div class="qc-actions"><button type="button" class="btn btn-primary" data-qc-run data-qc-t="qc.run">Check allergens</button></div>
+      <div class="qc-result" data-qc-result aria-live="polite" hidden></div>
+      <noscript><p class="small muted">The quick check runs in your browser and needs JavaScript.</p></noscript>
+    </div>
+  </div>
+</section>
 
 <section>
   <div class="wrap">
@@ -436,5 +466,10 @@
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/i18n-firstrun.js"></script>
 <script src="assets/js/landing.js"></script>
+<script src="assets/js/allergens.js"></script>
+<script src="assets/js/extract.js"></script>
+<script src="assets/js/i18n-terms.js"></script>
+<script src="assets/js/i18n-quick.js"></script>
+<script src="assets/js/quick-check.js"></script>
 </body>
 </html>

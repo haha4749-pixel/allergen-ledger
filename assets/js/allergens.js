@@ -146,7 +146,7 @@
         'sesame', 'sesame seed', 'sesame seeds', 'sesame oil', 'sesame paste', 'tahini',
         'benne', 'gingelly', 'hummus', 'halva', 'za\'atar',
         '참깨', '참기름', '깻가루', '타히니', '후무스',
-        'ajonjolí', 'sésamo', 'tahina', 'sesam', 'おろし', '芝麻', '胡麻', 'ごま', 'セサミ'
+        'ajonjolí', 'sésamo', 'sésame', 'tahina', 'sesam', 'おろし', '芝麻', '胡麻', 'ごま', 'セサミ'
       ],
       exclude: ['sesame-free', 'sesame free']
     },

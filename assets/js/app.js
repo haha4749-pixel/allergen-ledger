@@ -1570,6 +1570,34 @@
     });
   }
 
+  /*
+   * 0011: "Save this check in the app" on the landing quick check (index.html#quick-check).
+   * app.html?quick=1 opens New material with the pasted text filled in and analysed. The text arrives in
+   * sessionStorage (this tab only) and is removed as soon as it is read, so a reload does not reopen it,
+   * and ?quick=1 leaves the address. Nothing is saved until the user presses Create material, the plan
+   * limits apply as usual, and existing data is never touched.
+   */
+  function openQuickCheckHandoff() {
+    var params = new URLSearchParams(location.search);
+    if (params.get('quick') !== '1') return false;
+    params.delete('quick');
+    var qs = params.toString();
+    try { history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* keep the address */ }
+    var ss = null;
+    try { ss = window.sessionStorage; } catch (e) { ss = null; }
+    var text = AL.QuickCheck ? AL.QuickCheck.take(ss) : null;
+    ACTIONS.openMaterialModal({ getAttribute: function () { return null; } });
+    if (!text) return true;
+    modalState.text = text;
+    renderMaterialTab();
+    ACTIONS.analyseSpec();
+    var name = $('#f-name');
+    if (name && !name.value) name.value = tr('qc.app.name', { date: new Date().toISOString().slice(0, 10) });
+    var hint = $('#m-hint');
+    if (hint) hint.textContent = tr('qc.app.hint');
+    return true;
+  }
+
   function boot() {
     var initialHash = location.hash;
     if (I18N) {
@@ -1597,12 +1625,13 @@
     }).then(function () {
       window.addEventListener('hashchange', route);
       route();
+      openQuickCheckHandoff();
     }).catch(function (err) {
       $('#view').innerHTML = '<div class="banner warn">Could not open the local database: ' + esc(err.message) + '</div>';
     });
   }
 
-  window.ALApp = { state: state, render: render, boot: boot, workbookSheets: workbookSheets, actions: ACTIONS };
+  window.ALApp = { state: state, render: render, boot: boot, workbookSheets: workbookSheets, actions: ACTIONS, openQuickCheckHandoff: openQuickCheckHandoff };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
