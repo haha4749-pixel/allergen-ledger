@@ -566,6 +566,57 @@
     });
   });
 
+  /* ============ 9b. landing pricing copy and phone CTA rules ============ */
+  group('Landing — pricing copy');
+
+  var PR = AL.Pricing;
+
+  test('annual saving is computed from the real prices', function () {
+    var s = PR.annualSaving(19, 149);
+    eq(s.yearAtMonthly, 228);
+    eq(s.savedDollars, 79);
+    eq(s.savedPercent, 35, 'matches the "save 35%" toggle');
+    eq(s.perMonth, 12.42);
+  });
+
+  test('annual copy no longer claims "two months free"', function () {
+    var a = PR.billingCopy('annual');
+    assert(!/two months free/i.test(a.sub), 'old claim gone');
+    assert(a.sub.indexOf('$12.42') !== -1, 'per-month figure');
+    assert(a.sub.indexOf('$79') !== -1, 'yearly saving in dollars');
+    eq(a.priceHtml, '$149<small>/year</small>');
+    eq(a.toggleLabel, 'Annual: save 35%');
+  });
+
+  test('monthly copy shows the list price and the annual option', function () {
+    var m = PR.billingCopy('monthly');
+    eq(m.priceHtml, '$19<small>/month</small>');
+    assert(m.sub.indexOf('$149/year') !== -1, 'annual mention');
+    deepEq(PR.billingCopy('anything-else'), m, 'unknown period falls back to monthly');
+  });
+
+  test('months-free figure is the honest one (4, not 2)', function () {
+    eq(PR.annualSaving().monthsFree, 4);
+  });
+
+  test('phone bar shows only on narrow screens after the hero', function () {
+    eq(PR.shouldShowStickyCta({ narrow: true }), true);
+    eq(PR.shouldShowStickyCta({ narrow: false }), false, 'desktop');
+    eq(PR.shouldShowStickyCta({ narrow: true, heroVisible: true }), false, 'hero buttons on screen');
+  });
+
+  test('phone bar stays out of the way of pricing, footer, modal and a close', function () {
+    eq(PR.shouldShowStickyCta({ narrow: true, pricingVisible: true }), false, 'pricing visible');
+    eq(PR.shouldShowStickyCta({ narrow: true, footerVisible: true }), false, 'footer visible');
+    eq(PR.shouldShowStickyCta({ narrow: true, modalOpen: true }), false, 'modal open');
+    eq(PR.shouldShowStickyCta({ narrow: true, dismissed: true }), false, 'closed by visitor');
+    eq(PR.shouldShowStickyCta(), false, 'no state');
+  });
+
+  test('Gumroad link is the live Pro product', function () {
+    eq(PR.GUMROAD_PRO, 'https://gigglewave54.gumroad.com/l/allergenledger-pro');
+  });
+
   /* ============ 10. storage ============ */
   group('Storage layer');
 
@@ -652,6 +703,105 @@
     })
     .catch(function (err) {
       results.push({ group: 'Runner', name: 'suite setup', ok: false, error: err.message, ms: 0 });
+    })
+    .then(function () {
+      /* landing markup and styles the phone experience depends on (same-origin fetch, no network beyond this site) */
+      group('Landing — mobile and conversion markup');
+      function getText(path) {
+        return fetch(path, { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error(path + ' HTTP ' + r.status);
+          return r.text();
+        });
+      }
+      var pages = {};
+      return Promise.all([getText('index.html'), getText('assets/js/landing.js'), getText('assets/css/site.css'), getText('assets/css/app.css')])
+        .then(function (t) {
+          pages.doc = new DOMParser().parseFromString(t[0], 'text/html');
+          pages.landing = t[1]; pages.css = t[2]; pages.appCss = t[3];
+        }, function (err) { pages.error = err; })
+        .then(function () {
+          function need() { if (pages.error) throw pages.error; return pages.doc; }
+          return asyncTest('menu button exposes its open/closed state', function () {
+            var tg = need().querySelector('[data-act="toggleNav"]');
+            assert(tg, 'toggle exists');
+            eq(tg.getAttribute('aria-expanded'), 'false');
+            eq(tg.getAttribute('aria-controls'), 'nav-links');
+            assert(pages.landing.indexOf("setAttribute('aria-expanded'") !== -1, 'script updates aria-expanded');
+            return Promise.resolve();
+          }).then(function () {
+            return asyncTest('Pro card carries refund and cancel reassurance next to the buy button', function () {
+              var pro = need().getElementById('plan-pro');
+              assert(pro, 'Pro card has an id');
+              var buy = pro.querySelector('a.btn-primary');
+              eq(buy.getAttribute('href'), AL.Pricing.GUMROAD_PRO);
+              var assure = pro.querySelector('ul.plan-assure');
+              assert(assure, 'assurance list');
+              assert(/14-day refund/.test(assure.textContent), 'refund');
+              assert(/Cancel any time/.test(assure.textContent), 'cancel');
+              assert(buy.compareDocumentPosition(assure) & Node.DOCUMENT_POSITION_FOLLOWING, 'assurance right after the button');
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('phone bottom bar has a demo link and a Pro link and starts hidden', function () {
+              var bar = need().getElementById('sticky-cta');
+              assert(bar, 'bar exists');
+              assert(bar.hasAttribute('hidden'), 'hidden until the script decides');
+              assert(bar.querySelector('a[href="app.html?sample=1"]'), 'demo link');
+              assert(bar.querySelector('a[href="#pricing"]'), 'pricing link');
+              assert(bar.querySelector('[data-act="closeSticky"][aria-label]'), 'labelled close button');
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('pricing.js loads before landing.js', function () {
+              var srcs = Array.prototype.map.call(need().querySelectorAll('script[src]'), function (s) { return s.getAttribute('src'); });
+              var a = srcs.indexOf('assets/js/pricing.js'), b = srcs.indexOf('assets/js/landing.js');
+              assert(a !== -1 && b !== -1 && a < b, 'order ' + srcs.join(','));
+              assert(!/two months free/i.test(pages.landing), 'landing.js has no hard-coded "two months free"');
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('billing buttons report which period is selected', function () {
+              var b = need().querySelectorAll('[data-billing]');
+              eq(b.length, 2);
+              eq(b[0].getAttribute('aria-pressed'), 'true');
+              eq(b[1].getAttribute('aria-pressed'), 'false');
+              assert(b[1].textContent.indexOf(AL.Pricing.annualSaving().savedPercent + '%') !== -1, 'toggle % matches computed saving');
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('matrix preview scrolls sideways with a hint and a sticky product column', function () {
+              var sc = need().querySelector('.table-scroll');
+              assert(sc && sc.querySelector('table.preview-table'), 'scroll wrapper around the table');
+              eq(sc.getAttribute('tabindex'), '0', 'keyboard can scroll it');
+              assert(need().querySelector('.swipe-hint'), 'swipe hint');
+              assert(/\.preview-table th:first-child, \.preview-table td:first-child \{ position: sticky/.test(pages.css), 'sticky first column');
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('phones: Pro listed first, 16px form fields, 44px touch targets', function () {
+              var css = pages.css;
+              var phone = css.slice(css.indexOf('@media (max-width: 620px) {\n  /* Pro first'));
+              assert(phone.indexOf('.plan.featured { order: -1; }') !== -1, 'Pro first on one column');
+              assert(/\.modal-body input, \.modal-body select \{ font-size: 16px; \}/.test(css), 'landing modal fields 16px');
+              assert(/@media \(pointer: coarse\) \{\n  \.btn, \.btn-sm \{ min-height: 44px; \}/.test(css), 'landing 44px targets');
+              assert(/textarea \{ font-size: 16px; \}/.test(pages.appCss), 'app fields 16px on phones');
+              assert(/@media \(pointer: coarse\) \{\n  \.btn \{ min-height: 44px; \}/.test(pages.appCss), 'app 44px targets');
+              assert(pages.appCss.indexOf('.grid-2 { grid-template-columns: minmax(0, 1fr); }') !== -1, 'app dashboard cards cannot overflow the phone width');
+              assert(pages.appCss.indexOf('.banner { flex-wrap: wrap; }') !== -1, 'demo banner buttons wrap on phones');
+              return Promise.resolve();
+            });
+          }).then(function () {
+            return asyncTest('waitlist email field is phone-friendly', function () {
+              var L = pages.landing;
+              if (pages.error) throw pages.error;
+              assert(L.indexOf('inputmode="email"') !== -1, 'email keyboard');
+              assert(L.indexOf('autocapitalize="off"') !== -1, 'no auto-capitalised address');
+              assert(L.indexOf("e.key === 'Enter'") !== -1, 'Enter submits');
+              assert(L.indexOf("e.key !== 'Escape'") !== -1, 'Escape closes');
+              return Promise.resolve();
+            });
+          });
+        });
     })
     .then(function () { render(); });
 

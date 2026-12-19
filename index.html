@@ -25,7 +25,7 @@
 <nav class="nav">
   <div class="wrap nav-inner">
     <a class="brand" href="index.html"><span class="brand-mark">AL</span> AllergenLedger</a>
-    <button class="btn btn-ghost btn-sm nav-toggle" data-act="toggleNav" aria-label="Menu">Menu</button>
+    <button class="btn btn-ghost btn-sm nav-toggle" data-act="toggleNav" aria-label="Menu" aria-expanded="false" aria-controls="nav-links">Menu</button>
     <div class="nav-links" id="nav-links">
       <a href="#how">How it works</a>
       <a href="#features">Features</a>
@@ -184,7 +184,8 @@
         <b style="font-size:.9rem">Allergen matrix</b>
         <span class="muted small">EU 14 · 3 products · Cedar &amp; Rye Bakery (sample data)</span>
       </div>
-      <div style="overflow:auto">
+      <p class="swipe-hint" aria-hidden="true">Swipe the table to see all 14 allergens →</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Sample allergen matrix, scrolls sideways">
         <table class="preview-table">
           <thead>
             <tr>
@@ -244,8 +245,8 @@
 
     <div class="center">
       <div class="billing-toggle" role="group" aria-label="Billing period">
-        <button class="on" data-billing="monthly">Monthly</button>
-        <button data-billing="annual">Annual — save 35%</button>
+        <button class="on" data-billing="monthly" aria-pressed="true">Monthly</button>
+        <button data-billing="annual" aria-pressed="false">Annual — save 35%</button>
       </div>
     </div>
 
@@ -261,10 +262,10 @@
           <li>XLSX, CSV and print audit report</li>
           <li>JSON backup, EU 14 &amp; US 9 lists</li>
         </ul>
-        <a class="btn" href="app.html?sample=1">Open the demo</a>
+        <a class="btn" href="app.html?sample=1">Start free, no sign-up</a>
       </div>
 
-      <div class="plan featured">
+      <div class="plan featured" id="plan-pro">
         <span class="tag">Most popular</span>
         <h3>Pro</h3>
         <div class="price" data-price="pro">$19<small>/month</small></div>
@@ -275,6 +276,11 @@
           <li>Change history <span class="small muted">(roadmap)</span></li>
         </ul>
         <a class="btn btn-primary" href="https://gigglewave54.gumroad.com/l/allergenledger-pro" target="_blank" rel="noopener">Get Pro on Gumroad</a>
+        <ul class="plan-assure" aria-label="What you get with Pro">
+          <li>14-day refund (<a href="refund.html">policy</a>)</li>
+          <li>Cancel any time in Gumroad</li>
+          <li>Your data stays in your browser</li>
+        </ul>
       </div>
 
       <div class="plan">
@@ -396,7 +402,15 @@
   </div>
 </footer>
 
+<div class="sticky-cta" id="sticky-cta" hidden>
+  <div class="sticky-cta-text"><b>Free for 1 product.</b> <span>Pro $19/mo, 14-day refund.</span></div>
+  <a class="btn btn-sm" href="app.html?sample=1">Try the demo</a>
+  <a class="btn btn-primary btn-sm" href="#pricing" data-act="stickyPricing">See Pro</a>
+  <button class="sticky-cta-close" type="button" data-act="closeSticky" aria-label="Hide this bar">✕</button>
+</div>
+
 <div id="modal-root"></div>
+<script src="assets/js/pricing.js"></script>
 <script src="assets/js/landing.js"></script>
 </body>
 </html>

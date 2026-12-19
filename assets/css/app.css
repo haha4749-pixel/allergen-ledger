@@ -388,3 +388,21 @@ table.matrix td { border-bottom: 1px solid var(--line); }
   .kv { grid-template-columns: 1fr; gap: 2px 0; }
   .kv dd { margin-bottom: 8px; }
 }
+
+/* ---------- 2nd UX pass: phones ---------- */
+@media (max-width: 1000px) {
+  /* 1fr alone lets a wide matrix table stretch the card past the screen (51px at 390px) */
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .banner { flex-wrap: wrap; }
+  /* iOS zooms the page when a focused field is under 16px */
+  input[type=text], input[type=date], input[type=number], input[type=search], input[type=email], select, textarea { font-size: 16px; }
+  .nav a { padding: 10px 12px; white-space: nowrap; }
+  .modal-foot { flex-wrap: wrap; }
+  .modal-foot .btn { flex: 1 1 auto; }
+}
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+  .btn-sm { min-height: 40px; }
+}

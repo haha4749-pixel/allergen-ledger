@@ -31,9 +31,10 @@ assets/js/xlsx.js        의존성 없는 XLSX 작성기(store-only ZIP)
 assets/js/store.js       IndexedDB (+ 메모리 폴백) · JSON 백업/복원
 assets/js/sample-data.js 가상 샘플 워크스페이스(7 소재 · 3 제품)
 assets/js/app.js         앱 UI/라우터
-assets/js/landing.js     랜딩 인터랙션(가격 토글·얼리액세스 모달)
+assets/js/landing.js     랜딩 인터랙션(가격 토글·얼리액세스 모달·휴대폰 하단 CTA 바)
+assets/js/pricing.js     랜딩 가격 문구 계산(연간 절약액)·휴대폰 하단 바 표시 규칙(순수 함수, 테스트 대상)
 assets/vendor/           PDF.js 3.11.174 (오프라인 로컬 번들, Apache-2.0)
-tests.html + tests.js    브라우저에서 실행되는 자동 테스트 69건
+tests.html + tests.js    브라우저에서 실행되는 자동 테스트 84건(랜딩 가격 문구·모바일 마크업 15건 포함)
 tools/run_tests.py       테스트 러너(로컬 서버 + 헤드리스 Chromium)
 tools/verify.py          E2E 검증 90항목(렌더링·플로우·내보내기·인쇄 PDF·모바일)
 qa/                      검증 산출물(스크린샷·CSV·XLSX·백업·감사 PDF·결과 JSON)
@@ -53,7 +54,7 @@ cd work && python3 -m http.server 8000
 ## 검증 결과 (2026-12-17)
 
 ```
-python3 tools/run_tests.py     →  69/69 통과 (추출·롤업·라벨 대조·경과일·CSV·XLSX·IndexedDB)
+python3 tools/run_tests.py     →  84/84 통과 (추출·롤업·라벨 대조·경과일·CSV·XLSX·IndexedDB·랜딩 가격/모바일)
 python3 tools/verify.py        →  116/116 통과 (가이드 15페이지·법적 페이지 4장·전체 내부 링크·sitemap·JS 오류 0건·og 카드 포함)
 ```
 
@@ -122,3 +123,11 @@ python3 tools/verify.py        →  116/116 통과 (가이드 15페이지·법�
 
 샘플 데이터의 회사·스펙·라벨은 전부 가상이다. 일미푸드 및 거래처의 실제 데이터는 사용하지 않았다.
 `assets/vendor/pdf.min.js`, `pdf.worker.min.js`는 Mozilla PDF.js 3.11.174(Apache-2.0) 원본이다.
+
+## 2차 UX·모바일·전환율 (2026-12-19)
+
+- 휴대폰(620px 이하): 가격표에서 Pro 카드를 맨 위로, 연/월 토글 전체 폭, 히어로 버튼이 화면에서 사라지면 하단 고정 바(데모·Pro 보기·닫기). 가격표·푸터·모달이 보이면 숨기고, 닫으면 그 탭에서는 다시 안 뜬다(sessionStorage).
+- Pro 구매 버튼 바로 아래 안심 문구 3줄(14일 환불·Gumroad에서 언제든 해지·데이터는 브라우저에 남음).
+- 연간 문구 수정: 기존 'two months free'는 실제와 달랐다(12×19=228달러 대비 149달러 → 79달러·35% 절약, 약 4개월분). 이제 `AL.Pricing`이 계산해 표시한다.
+- 터치 대상 44px, 입력칸 16px(iOS 자동 확대 방지, 랜딩 모달·앱), 메뉴 버튼 aria-expanded·Esc 닫기, 얼리액세스 폼은 이메일 키보드·Enter 제출·휴대폰 하단 시트, 매트릭스 미리보기 첫 열 고정·스와이프 안내, 앵커 이동 시 고정 헤더가 제목을 가리지 않게 scroll-margin.
+- 앱(app.html) 휴대폰: 390px에서 대시보드 카드·데모 배너 버튼이 화면 밖으로 51px 넘치던 문제 해소(.grid-2 minmax(0,1fr), 배너 줄바꿈).

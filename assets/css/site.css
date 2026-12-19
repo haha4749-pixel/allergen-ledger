@@ -276,3 +276,71 @@ footer.site a:hover { color: #fff; }
   .cards-2 { grid-template-columns: 1fr; }
 }
 @media print { .nav, .hero, footer.site, .pricing, .modal-backdrop { display: none; } }
+
+/* ---------- 2nd UX pass: mobile, touch, conversion ---------- */
+section[id], #plan-pro { scroll-margin-top: 76px; }
+.hidden { display: none !important; }
+
+/* Pro: reassurance right under the buy button, not three paragraphs below */
+.plan ul.plan-assure { margin: 12px 0 0; gap: 4px; font-size: .78rem; color: var(--muted); }
+.plan ul.plan-assure li::before { content: "•"; color: var(--brand); }
+
+/* matrix preview: keep the product name visible while the table scrolls */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-scroll:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.preview-table th:first-child, .preview-table td:first-child { position: sticky; left: 0; background: #fff; z-index: 1; box-shadow: 1px 0 0 var(--line); }
+.preview-table thead th:first-child { background: #fbfdfc; }
+.swipe-hint { display: none; margin: 0; padding: 8px 18px 0; font-size: .76rem; color: var(--muted); }
+
+/* phone bottom bar */
+.sticky-cta {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, .97); border-top: 1px solid var(--line);
+  box-shadow: 0 -10px 30px -20px rgba(15, 33, 26, .45);
+}
+.sticky-cta[hidden] { display: none; }
+.sticky-cta-text { flex: 1 1 auto; min-width: 0; font-size: .78rem; line-height: 1.3; color: var(--ink-2); }
+.sticky-cta-text span { display: block; color: var(--muted); }
+.sticky-cta .btn { flex: none; }
+.sticky-cta-close { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 1rem; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; }
+body.has-sticky-cta footer.site { padding-bottom: 96px; }
+
+/* waitlist modal: one column of thumb-sized fields */
+.modal-body label { display: block; }
+
+@media (max-width: 980px) {
+  .nav-links.open a { padding: 12px 11px; font-size: 1rem; }
+}
+
+@media (max-width: 620px) {
+  /* Pro first: on one column the paid plan used to sit below the whole Free card */
+  .plan.featured { order: -1; }
+  .pricing { gap: 22px; }
+  .billing-toggle { display: flex; width: 100%; }
+  .billing-toggle button { flex: 1 1 0; }
+  .swipe-hint { display: block; }
+  .preview-head { flex-wrap: wrap; }
+  .hero-price { font-size: .9rem; }
+  .modal-backdrop { place-items: end center; padding: 0; }
+  .modal { width: 100%; border-radius: 18px 18px 0 0; max-height: 92vh; max-height: 92dvh; }
+  .modal-foot { flex-wrap: wrap; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .modal-foot #wl-hint { flex-basis: 100%; order: 3; }
+  .modal-foot .spacer { display: none; }
+  .modal-foot .btn { flex: 1 1 0; }
+  .foot-grid ul a { display: inline-block; padding: 6px 0; }
+}
+
+/* iOS zooms the page when a focused field is under 16px */
+@media (max-width: 980px) {
+  .modal-body input, .modal-body select { font-size: 16px; }
+}
+
+/* touch screens: 44px targets for everything you tap */
+@media (pointer: coarse) {
+  .btn, .btn-sm { min-height: 44px; }
+  .billing-toggle button { min-height: 40px; }
+  details.faq summary { padding: 6px 0; }
+  .close-x, .sticky-cta-close { min-width: 44px; min-height: 44px; }
+}

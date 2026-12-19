@@ -11,11 +11,24 @@
     });
   }
 
+  var P = (window.AL && window.AL.Pricing) || null;
+
   /* mobile nav */
+  function setNav(open) {
+    var links = $('#nav-links');
+    var toggle = $('[data-act="toggleNav"]');
+    if (!links) return;
+    links.classList.toggle('open', open);
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.textContent = open ? 'Close' : 'Menu';
+    }
+  }
+
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-act="toggleNav"]');
     if (t) {
-      $('#nav-links').classList.toggle('open');
+      setNav(!$('#nav-links').classList.contains('open'));
       return;
     }
     var b = e.target.closest('[data-act="waitlist"]');
@@ -24,20 +37,44 @@
       openWaitlist(b.getAttribute('data-plan') || 'Pro');
       return;
     }
-    if (e.target.closest('#nav-links a')) $('#nav-links').classList.remove('open');
+    if (e.target.closest('[data-act="closeSticky"]')) {
+      try { sessionStorage.setItem(P ? P.STICKY_DISMISS_KEY : 'al-sticky-cta-closed', '1'); } catch (err) { /* storage blocked */ }
+      sticky.dismissed = true;
+      updateSticky();
+      return;
+    }
+    if (e.target.closest('#nav-links a')) setNav(false);
+    else if ($('#nav-links') && $('#nav-links').classList.contains('open') && !e.target.closest('.nav')) setNav(false);
   });
 
-  /* billing toggle */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if ($('#modal-root') && $('#modal-root').firstElementChild) { closeModal(); return; }
+    if ($('#nav-links') && $('#nav-links').classList.contains('open')) {
+      setNav(false);
+      var tg = $('[data-act="toggleNav"]');
+      if (tg) tg.focus();
+    }
+  });
+
+  /* billing toggle — copy comes from AL.Pricing so the saving is computed, not typed */
   var billing = 'monthly';
   $$('[data-billing]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       billing = btn.getAttribute('data-billing');
-      $$('[data-billing]').forEach(function (b) { b.classList.toggle('on', b === btn); });
+      $$('[data-billing]').forEach(function (b) {
+        b.classList.toggle('on', b === btn);
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
       var price = $('[data-price="pro"]');
       var sub = $('[data-sub="pro"]');
-      if (billing === 'annual') {
+      if (P) {
+        var copy = P.billingCopy(billing);
+        price.innerHTML = copy.priceHtml;
+        sub.textContent = copy.sub;
+      } else if (billing === 'annual') {
         price.innerHTML = '$149<small>/year</small>';
-        sub.textContent = 'about $12.42/month — two months free';
+        sub.textContent = 'about $12.42/month, billed yearly. You save $79 a year.';
       } else {
         price.innerHTML = '$19<small>/month</small>';
         sub.textContent = 'or $149/year';
@@ -45,18 +82,61 @@
     });
   });
 
+  /* phone bottom bar: appears after the hero buttons scroll away */
+  var sticky = { dismissed: false, heroVisible: true, pricingVisible: false, footerVisible: false };
+  try { sticky.dismissed = sessionStorage.getItem(P ? P.STICKY_DISMISS_KEY : 'al-sticky-cta-closed') === '1'; } catch (err) { /* storage blocked */ }
+  var mq = window.matchMedia ? window.matchMedia('(max-width: 620px)') : null;
+
+  function updateSticky() {
+    var bar = $('#sticky-cta');
+    if (!bar || !P) return;
+    var show = P.shouldShowStickyCta({
+      dismissed: sticky.dismissed,
+      narrow: !!(mq && mq.matches),
+      heroVisible: sticky.heroVisible,
+      pricingVisible: sticky.pricingVisible,
+      footerVisible: sticky.footerVisible,
+      modalOpen: !!($('#modal-root') && $('#modal-root').firstElementChild)
+    });
+    bar.hidden = !show;
+    document.body.classList.toggle('has-sticky-cta', show);
+  }
+
+  if ('IntersectionObserver' in window && $('#sticky-cta')) {
+    var watch = [['heroVisible', '.hero'], ['pricingVisible', '#pricing'], ['footerVisible', 'footer.site']];
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        watch.forEach(function (w) { if (en.target === $(w[1])) sticky[w[0]] = en.isIntersecting; });
+      });
+      updateSticky();
+    }, { threshold: 0 });
+    watch.forEach(function (w) { if ($(w[1])) io.observe($(w[1])); });
+    if (mq) {
+      if (mq.addEventListener) mq.addEventListener('change', updateSticky);
+      else if (mq.addListener) mq.addListener(updateSticky);
+    }
+  }
+
+  var lastFocus = null;
+  function closeModal() {
+    $('#modal-root').innerHTML = '';
+    updateSticky();
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
   /* early access dialog — everything stays on this device */
   function openWaitlist(plan) {
     var root = $('#modal-root');
+    lastFocus = document.activeElement;
     root.innerHTML =
       '<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="wl-title">' +
       '<div class="modal-head"><h2 id="wl-title">Join the early access list</h2><button class="close-x" aria-label="Close">✕</button></div>' +
       '<div class="modal-body">' +
       '<p class="small">Consultant and Lite are not on sale yet — Pro is on sale now through Gumroad. Tell us who you are so the first seats go to real food businesses. This page has <b>no server</b>: the button opens an email to us in your own mail app, and nothing is sent until you press send there.</p>' +
       '<div class="notice" style="margin-bottom:14px">Nothing is charged here and no card is collected.</div>' +
-      '<label class="small" style="font-weight:600">Name<input id="wl-name" type="text" placeholder="Your name" autocomplete="name"></label>' +
-      '<label class="small" style="font-weight:600">Work email<input id="wl-email" type="email" placeholder="you@company.com" autocomplete="email"></label>' +
-      '<label class="small" style="font-weight:600">What do you make or handle?<input id="wl-what" type="text" placeholder="e.g. bakery, sauces, imported snacks"></label>' +
+      '<label class="small" style="font-weight:600">Name<input id="wl-name" type="text" placeholder="Your name" autocomplete="name" enterkeyhint="next"></label>' +
+      '<label class="small" style="font-weight:600">Work email<input id="wl-email" type="email" inputmode="email" placeholder="you@company.com" autocomplete="email" autocapitalize="off" spellcheck="false" required enterkeyhint="next"></label>' +
+      '<label class="small" style="font-weight:600">What do you make or handle?<input id="wl-what" type="text" placeholder="e.g. bakery, sauces, imported snacks" enterkeyhint="send"></label>' +
       '<label class="small" style="font-weight:600">Plan you are interested in<select id="wl-plan">' +
       ['Consultant', 'Lite', 'Not sure yet'].map(function (p) {
         return '<option' + (p === plan ? ' selected' : '') + '>' + esc(p) + '</option>';
@@ -69,17 +149,29 @@
       '</div></div>';
 
     var backdrop = root.firstElementChild;
-    function close() { root.innerHTML = ''; }
+    var close = closeModal;
     backdrop.addEventListener('click', function (e) { if (e.target === backdrop) close(); });
     $('.close-x', backdrop).addEventListener('click', close);
     $('[data-close]', backdrop).addEventListener('click', close);
+    updateSticky();
+    /* phones: don't pop the keyboard over the explanation; desktop: start typing at once */
+    if (!(mq && mq.matches)) { try { $('#wl-name').focus(); } catch (err) { /* ignore */ } }
+
+    $$('input', backdrop).forEach(function (inp) {
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); $('#wl-submit').click(); }
+      });
+    });
 
     $('#wl-submit').addEventListener('click', function () {
       var email = ($('#wl-email').value || '').trim();
       if (!email || email.indexOf('@') === -1) {
         $('#wl-hint').textContent = 'An email address is needed so we can reply.';
+        $('#wl-email').setAttribute('aria-invalid', 'true');
+        try { $('#wl-email').focus(); } catch (err) { /* ignore */ }
         return;
       }
+      $('#wl-email').removeAttribute('aria-invalid');
       var entry = {
         name: ($('#wl-name').value || '').trim(),
         email: email,
