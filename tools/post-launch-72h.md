@@ -8,6 +8,7 @@
 - 기간: 12/21 17:01 KST(00:01 PT) 게시부터 72시간, 12/24 17:01 KST 까지. PH 하루는 12/22 16:59 KST 에 끝나고, 그 뒤 이틀은 댓글·제보 정리와 배포 묶음 검토에 쓴다.
 - PH 게시·댓글 응대·지표 기록 담당은 사람이 정한다(피클·뮤즈 협의). 이 표와 스크립트는 담당을 정하지 않고, 계정에 로그인하지 않는다.
 - 사이트 수정·배포는 검토 대기로 넘기고 배포 담당이 승인 뒤에 한다. 72시간 안에도 즉석 배포·강제 push 는 하지 않는다.
+- 0025 확정(0024 검수 회신): 72시간 응대 담당과 24:00 KST 이후 미국 오전 응대도 사람이 정한다. 확정 6가지와 24시간 기록표는 `tools/launch-24h-log.md`.
 
 ## 2. 72시간 시간표 (KST)
 
@@ -62,7 +63,7 @@
 | 결제·키 | Gumroad 상품 링크 하나 | pricing.js GUMROAD_PRO | 랜딩 "Get Pro on Gumroad", 앱 Plan 칸 | 앱 Plan 칸 버튼(Obtener Pro en Gumroad / Obtenir Pro sur Gumroad) |
 
 - 가격은 ES·FR 문장에 숫자로 쓰지 않고 `{monthly}`·`{annual}` 자리표시로 코드 값을 받는다. 내부 테스트가 세 언어 문장의 자리표시·숫자·환불 일수를 코드 값과 대조한다.
-- 랜딩 가격표·help.html·refund.html 본문은 ES·FR 방문자에게도 영어로 보인다(0024 기준 그대로, 번역 여부는 협의 항목).
+- 랜딩 가격표·help.html·refund.html 본문은 ES·FR 방문자에게도 영어로 보인다. 번역하지 않고 현행 유지, 랜딩 Pro 카드의 'Most popular' 표시도 현행 유지(0025 확정).
 - 계획만 있는 Consultant($49/month)·Lite($79 once, 갱신 $39/year)는 "not on sale" 로만 보인다. 판매 중인 유료 요금제는 Pro 하나다.
 
 ## 6. 회귀 후보 표
@@ -86,3 +87,4 @@
 2. 방법: 공개 main `32c4343` 에서 두 패치를 순서대로 `git am` 하고 `node tools/launch_smoke.js` 가 `PASS 10/10` 인지 본 뒤 배포 담당이 올린다. 내부 테스트 파일은 커밋하지 않는다.
 3. 확인: GitHub Pages 반영 뒤 `node tools/launch_smoke.js --live` 가 `PASS 15/15` 인지 보고 시각을 보드에 적는다. 두 패치 모두 tools/ 문서만 바꾸므로 라이브 화면은 그대로여야 한다.
 4. 되돌리기: 당일 체크리스트 4-1 과 같다. `git revert --no-edit <커밋>` 으로 새 커밋, 강제 push·기록 지우기는 쓰지 않는다.
+5. 0025 확정: 12/22 17:00 KST 뒤 0023 → 0024 순서, push 는 피클. 배포 직전 최종 체크리스트(트리 대조·바뀐 파일·되돌리기 한 줄·`--live` 15항목)는 `tools/launch-24h-log.md` 5번.
