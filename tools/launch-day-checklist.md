@@ -25,6 +25,7 @@ node tools/launch_smoke.js --live     # https://allergenledger.com/ GET 만, Gum
 | 16:05 | `app.html#/settings` → Plan 칸 | 키 입력칸·Activate 버튼, Gumroad Library 링크 보임(실제 키 입력은 하지 않음) |
 | 16:08 | `help.html#plans` 휴대폰으로 열기 (0019) | "Free and Pro pricing" 제목이 상단 메뉴 바로 아래에 보임(가리지 않음) |
 | 16:10 | `app.html?lang=es#/settings`, `app.html?lang=fr#/settings` → Plan 칸 (0019) | 칸 제목·키 안내·Activar/Activer·Obtener Pro en Gumroad/Obtenir Pro sur Gumroad 가 그 언어, Gumroad 링크는 같은 상품 |
+| 16:12 | `app.html#/settings?ref=producthunt`, `app.html?lang=es#/settings?ref=producthunt` 열기 (0021) | PH 등이 # 뒤에 붙인 ?ref= 가 있어도 Settings(Plan 칸)가 열림, 두 번째는 스페인어(언어는 # 앞 ?lang= 만 읽음) |
 | 17:01 | PH 게시 직후 PH 페이지의 웹사이트 버튼으로 한 번 들어가 보기 | 15:40 결과와 같음(PH 가 붙인 ref 파라미터 포함) |
 | 18:00 / 21:00 / 24:00 | `--live` 스모크 재실행 | PASS 유지 |
 

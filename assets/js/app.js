@@ -210,12 +210,18 @@
 
   /* ---------------- routing ---------------- */
 
-  function parseRoute() {
-    var h = (location.hash || '').replace(/^#\/?/, '');
+  /* 0021: Product Hunt, newsletters and chat apps glue their own parameters on behind the route
+     (app.html#/settings?ref=producthunt, #/products/prd_1&utm_source=x). Only the part before the first
+     ? or & is the route, so those links still open the screen they point at. Nothing after it is read:
+     the language stays ?lang=es|fr before the # (app.html?lang=es#/settings), as in the official links. */
+  function routeOf(hash) {
+    var h = String(hash == null ? '' : hash).replace(/^#\/?/, '').split(/[?&]/)[0];
     var parts = h.split('/').filter(Boolean);
     if (!parts.length) return { name: 'dashboard' };
     return { name: parts[0], id: parts[1] || null };
   }
+
+  function parseRoute() { return routeOf(location.hash); }
 
   function go(hash) { location.hash = hash; }
 
@@ -1674,7 +1680,7 @@
     });
   }
 
-  window.ALApp = { state: state, render: render, boot: boot, workbookSheets: workbookSheets, actions: ACTIONS, openQuickCheckHandoff: openQuickCheckHandoff };
+  window.ALApp = { state: state, render: render, boot: boot, workbookSheets: workbookSheets, actions: ACTIONS, openQuickCheckHandoff: openQuickCheckHandoff, routeOf: routeOf };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
