@@ -14,6 +14,33 @@
     if (I18N && I18N.has(key, 'en')) return I18N.t(key, vars);
     return I18N && vars ? I18N.interpolate(fallback, vars) : fallback;
   }
+  /* 0019 (launch D-1): the Free-limit window and the Plan card in Settings follow the language switcher
+     (text in i18n-firstrun.js, plan.*). English stays the text shown before, except the plural: a limit of one reads "1 product" (it had an extra s).
+     pt() fills {placeholders} itself, so the English fallback reads right even without the dictionaries. */
+  var PRICING = AL.Pricing || null;
+  var GUMROAD_PRO = (PRICING && PRICING.GUMROAD_PRO) || 'https://gigglewave54.gumroad.com/l/allergenledger-pro';
+  function pt(key, fallback, vars) {
+    var s = (I18N && I18N.has(key, 'en')) ? I18N.t(key, vars) : fallback;
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] != null ? String(vars[k]) : m; });
+  }
+  /* the same, escaped, with HTML pieces put in for {slots} afterwards (a bold count, a link) */
+  function ptHtml(key, fallback, vars, slots) {
+    var v = {}, k;
+    for (k in vars || {}) v[k] = vars[k];
+    for (k in slots || {}) v[k] = '\u0000' + k + '\u0000';
+    return esc(pt(key, fallback, v)).replace(/\u0000(\w+)\u0000/g, function (m, name) { return slots[name]; });
+  }
+  function priceVars(v) {
+    v = v || {};
+    v.monthly = PRICING ? PRICING.PRO_MONTHLY : 19;
+    v.annual = PRICING ? PRICING.PRO_ANNUAL : 149;
+    return v;
+  }
+  /* "1 product", "10 materials" in the chosen language (the walkthrough card's words) */
+  function countOf(kind, n) {
+    var one = n === 1, k = (kind === 'products' ? 'fr.product.' : 'fr.material.') + (one ? 'one' : 'other');
+    return pt(k, '{n} ' + (kind === 'products' ? (one ? 'product' : 'products') : (one ? 'material' : 'materials')), { n: n });
+  }
   function aName(id) {
     var p = preset(), a = A.get(id);
     return trOr((p === 'us' && a && a.us) ? 'allergen.us.' + id : 'allergen.' + id, A.displayName(id, p));
@@ -1199,18 +1226,23 @@
         }).join('') + '</div>' : '') +
       '<p class="field-hint">The review cycle is the age at which a supplier spec is treated as stale. 90 days is the common QA default; check what your customer or certifier requires.</p>' +
       '</div></div>' +
-      '<div class="card"><div class="card-head"><h2>Plan</h2></div><div class="card-body">' +
-      '<dl class="kv"><dt>Current plan</dt><dd><b>' + esc(plan.label) + '</b>' + (state.settings.plan === 'pro-trial' ? ' <span class="chip st-n">demo</span>' : '') + '</dd>' +
-      '<dt>Materials</dt><dd>' + state.materials.length + ' of ' + plan.materials + '</dd>' +
-      '<dt>Products</dt><dd>' + state.products.length + ' of ' + plan.products + '</dd>' +
-      '<dt>Billing</dt><dd class="small muted">Pro is $19/month or $149/year through Gumroad; the Free plan stays free.</dd></dl>' +
+      /* 0019: the Plan card follows the language switcher (the purchase path from a Spanish or French link) */
+      '<div class="card"><div class="card-head"><h2>' + esc(pt('plan.card.title', 'Plan')) + '</h2></div><div class="card-body">' +
+      '<dl class="kv"><dt>' + esc(pt('plan.card.current', 'Current plan')) + '</dt><dd><b>' + esc(plan.label) + '</b>' + (state.settings.plan === 'pro-trial' ? ' <span class="chip st-n">demo</span>' : '') + '</dd>' +
+      '<dt>' + esc(pt('plan.card.materials', 'Materials')) + '</dt><dd>' + esc(pt('plan.card.of', '{used} of {limit}', { used: state.materials.length, limit: plan.materials })) + '</dd>' +
+      '<dt>' + esc(pt('plan.card.products', 'Products')) + '</dt><dd>' + esc(pt('plan.card.of', '{used} of {limit}', { used: state.products.length, limit: plan.products })) + '</dd>' +
+      '<dt>' + esc(pt('plan.card.billing', 'Billing')) + '</dt><dd class="small muted">' + esc(pt('plan.card.billingText', 'Pro is ${monthly}/month or ${annual}/year through Gumroad; the Free plan stays free.', priceVars())) + '</dd></dl>' +
       (hasPaidPlan()
-        ? '<p class="small muted" style="margin-top:10px">Licensed on this device' + (state.settings.licenseKey ? ' (key ' + esc(maskLicense(state.settings.licenseKey)) + ')' : '') + '.</p>' +
-          '<button class="btn btn-sm" data-act="deactivateLicense">Remove license</button>'
-        : '<p class="small muted" style="margin-top:10px">Bought Pro? Your license key is in the members-only post <b>Welcome to AllergenLedger Pro</b>: open AllergenLedger Pro in your <a href="https://gumroad.com/library" target="_blank" rel="noopener">Gumroad Library</a>. Paste it here to lift the Free limits on this device.</p>' +
-          '<div class="row tight"><input type="text" id="license-key" placeholder="ALPRO-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" style="max-width:240px;text-transform:uppercase"><button class="btn btn-sm btn-primary" data-act="activateLicense">Activate</button></div>') +
-      (hasPaidPlan() ? '' : '<a class="btn btn-sm btn-primary" style="margin-top:12px" href="https://gigglewave54.gumroad.com/l/allergenledger-pro" target="_blank" rel="noopener">Get Pro on Gumroad</a> ') +
-      '<button class="btn btn-sm" style="margin-top:12px" data-act="showPricing">See plans</button>' +
+        ? '<p class="small muted" style="margin-top:10px">' + (state.settings.licenseKey
+            ? esc(pt('plan.card.licensedKey', 'Licensed on this device (key {key}).', { key: maskLicense(state.settings.licenseKey) }))
+            : esc(pt('plan.card.licensed', 'Licensed on this device.'))) + '</p>' +
+          '<button class="btn btn-sm" data-act="deactivateLicense">' + esc(pt('plan.card.remove', 'Remove license')) + '</button>'
+        : '<p class="small muted" style="margin-top:10px">' + ptHtml('plan.card.keyHint', 'Bought Pro? Your license key is in the members-only post {post}: open AllergenLedger Pro in your {library}. Paste it here to lift the Free limits on this device.', null, {
+            post: '<b>Welcome to AllergenLedger Pro</b>',
+            library: '<a href="https://gumroad.com/library" target="_blank" rel="noopener">' + esc(pt('plan.card.library', 'Gumroad Library')) + '</a>' }) + '</p>' +
+          '<div class="row tight"><input type="text" id="license-key" placeholder="ALPRO-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" style="max-width:240px;text-transform:uppercase"><button class="btn btn-sm btn-primary" data-act="activateLicense">' + esc(pt('plan.card.activate', 'Activate')) + '</button></div>') +
+      (hasPaidPlan() ? '' : '<a class="btn btn-sm btn-primary" style="margin-top:12px" href="' + esc(GUMROAD_PRO) + '" target="_blank" rel="noopener">' + esc(pt('fr.plan.buy', 'Get Pro on Gumroad')) + '</a> ') +
+      '<button class="btn btn-sm" style="margin-top:12px" data-act="showPricing">' + esc(pt('plan.card.seePlans', 'See plans')) + '</button>' +
       '</div></div>' +
       '</div><div class="stack">' +
       '<div class="card"><div class="card-head"><h2>Backup &amp; restore</h2></div><div class="card-body">' +
@@ -1264,34 +1296,40 @@
     });
   };
 
+  /* 0019: the window a Spanish or French visitor meets at the Free limit is in their language; the Pro
+     limits and prices come from LIMITS.pro and pricing.js instead of being typed into the sentence */
   function showLimitModal(kind, limit) {
-    openModal('<div class="modal-head"><h2>Free plan limit reached</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="closeModal">✕</button></div>' +
-      '<div class="modal-body"><p>The Free plan keeps up to <b>' + limit + ' ' + esc(kind) + '</b>. Every feature — label audit, XLSX and CSV export, the print audit report — works on the Free plan inside that limit.</p>' +
-      '<p class="small muted">Pro raises the limit to 300 materials and 30 products ($19/month or $149/year through Gumroad). Your records stay where they are — nothing is deleted or locked. After checkout, copy the license key from the members-only post “Welcome to AllergenLedger Pro” (in your Gumroad Library) into Settings → Plan. 14-day refund.</p></div>' +
-      '<div class="modal-foot"><span class="spacer"></span><button class="btn" data-act="closeModal">Not now</button>' +
-      '<button class="btn" data-act="showPricing">Compare plans</button>' +
-      '<a class="btn btn-primary" href="https://gigglewave54.gumroad.com/l/allergenledger-pro" target="_blank" rel="noopener">Get Pro on Gumroad</a></div>');
+    var pro = LIMITS.pro;
+    var v = priceVars({ materials: countOf('materials', pro.materials), products: countOf('products', pro.products) });
+    openModal('<div class="modal-head"><h2>' + esc(pt('plan.limit.title', 'Free plan limit reached')) + '</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="closeModal">✕</button></div>' +
+      '<div class="modal-body"><p>' + ptHtml('plan.limit.lead', 'The Free plan keeps up to {what}. Every feature — label audit, XLSX and CSV export, the print audit report — works on the Free plan inside that limit.', null, { what: '<b>' + esc(countOf(kind, limit)) + '</b>' }) + '</p>' +
+      '<p class="small muted">' + esc(pt('plan.limit.pro', 'Pro raises the limit to {materials} and {products} (${monthly}/month or ${annual}/year through Gumroad). Your records stay where they are — nothing is deleted or locked. After checkout, copy the license key from the members-only post “Welcome to AllergenLedger Pro” (in your Gumroad Library) into Settings → Plan. 14-day refund.', v)) + '</p></div>' +
+      '<div class="modal-foot"><span class="spacer"></span><button class="btn" data-act="closeModal">' + esc(pt('plan.limit.notNow', 'Not now')) + '</button>' +
+      '<button class="btn" data-act="showPricing">' + esc(pt('plan.limit.compare', 'Compare plans')) + '</button>' +
+      '<a class="btn btn-primary" href="' + esc(GUMROAD_PRO) + '" target="_blank" rel="noopener">' + esc(pt('fr.plan.buy', 'Get Pro on Gumroad')) + '</a></div>');
   }
 
   ACTIONS.showPricing = function () {
     closeModal();
-    window.open('index.html#pricing', '_blank');
+    /* 0019: a visitor reading in Spanish or French lands on the plans with the same language */
+    var l = I18N && I18N.getLang ? I18N.getLang() : 'en';
+    window.open(I18N && I18N.withLang ? I18N.withLang('index.html#pricing', l) : 'index.html#pricing', '_blank');
   };
 
   ACTIONS.activateLicense = function () {
     var input = $('#license-key');
     var key = input ? input.value : '';
-    if (!isValidLicense(key)) { toast('That license key is not valid. Copy it again from the post “Welcome to AllergenLedger Pro” in your Gumroad Library.', true); return; }
+    if (!isValidLicense(key)) { toast(pt('plan.key.invalid', 'That license key is not valid. Copy it again from the post “Welcome to AllergenLedger Pro” in your Gumroad Library.'), true); return; }
     state.settings.plan = 'pro';
     state.settings.licenseKey = normalizeLicense(key);
-    saveSettings().then(function () { render(); updateNav(); toast('Pro activated on this device'); });
+    saveSettings().then(function () { render(); updateNav(); toast(pt('plan.key.ok', 'Pro activated on this device')); });
   };
 
   ACTIONS.deactivateLicense = function () {
-    if (!confirm('Remove the Pro license from this device and go back to the Free limits?')) return;
+    if (!confirm(pt('plan.key.removeConfirm', 'Remove the Pro license from this device and go back to the Free limits?'))) return;
     delete state.settings.licenseKey;
     state.settings.plan = 'free';
-    saveSettings().then(function () { render(); updateNav(); toast('License removed — back on Free'); });
+    saveSettings().then(function () { render(); updateNav(); toast(pt('plan.key.removed', 'License removed — back on Free')); });
   };
 
   /* 0017 (launch day): Enter in the license field activates, like the button next to it */

@@ -23,6 +23,8 @@ node tools/launch_smoke.js --live     # https://allergenledger.com/ GET 만, Gum
 | 15:55 | `#faq-shared-line`, `#faq-languages`, `#faq-pro`, `#faq-try` 직접 열기 | 해당 질문이 열린 채로 화면 위쪽(헤더에 안 가림) |
 | 16:00 | 랜딩 Get Pro → 가격 표 → "Get Pro on Gumroad" | 새 탭에 Gumroad 상품 페이지(결제는 누르지 않음) |
 | 16:05 | `app.html#/settings` → Plan 칸 | 키 입력칸·Activate 버튼, Gumroad Library 링크 보임(실제 키 입력은 하지 않음) |
+| 16:08 | `help.html#plans` 휴대폰으로 열기 (0019) | "Free and Pro pricing" 제목이 상단 메뉴 바로 아래에 보임(가리지 않음) |
+| 16:10 | `app.html?lang=es#/settings`, `app.html?lang=fr#/settings` → Plan 칸 (0019) | 칸 제목·키 안내·Activar/Activer·Obtener Pro en Gumroad/Obtenir Pro sur Gumroad 가 그 언어, Gumroad 링크는 같은 상품 |
 | 17:01 | PH 게시 직후 PH 페이지의 웹사이트 버튼으로 한 번 들어가 보기 | 15:40 결과와 같음(PH 가 붙인 ref 파라미터 포함) |
 | 18:00 / 21:00 / 24:00 | `--live` 스모크 재실행 | PASS 유지 |
 
@@ -40,6 +42,7 @@ node tools/launch_smoke.js --live     # https://allergenledger.com/ GET 만, Gum
 | 브라우저 저장소가 지워지면 | `https://allergenledger.com/#faq-storage` |
 | 법률 자문인가 / 정확도 / 목록 | `#faq-legal` · `#faq-accuracy` · `#faq-lists` |
 | 산 뒤 키 넣는 곳 | `https://allergenledger.com/app.html#/settings` |
+| 산 뒤 키 넣는 곳(스페인어·프랑스어, 0019) | `https://allergenledger.com/app.html?lang=es#/settings` · `https://allergenledger.com/app.html?lang=fr#/settings` |
 
 ## 4. 끊겼을 때
 

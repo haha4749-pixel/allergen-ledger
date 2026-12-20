@@ -60,6 +60,7 @@ cd work && python3 -m http.server 8000
 - `assets/js/launch-links.js`: 공유 링크에 다른 사이트가 붙이는 파라미터(`?ref=producthunt` 를 `&` 나 두 번째 `?` 로 붙인 경우)가 있어도 `?qc=line` 예시 결과·`?lang=es|fr`·`#quick-check` 가 그대로 동작하고, `?qc=` 만 있으면 Quick check 상자를 화면 위로 올린다. FAQ 11개 모두 id(`#faq-pro` 등)가 있고, 그 앵커로 들어오거나 해시가 바뀌거나 페이지 안 링크를 누르면 해당 질문이 열린 채 헤더 아래에 놓인다.
 - 앱 Settings → Plan 의 라이선스 칸은 Enter 로도 활성화되고, 도움말의 "Settings → Plan" 은 `app.html#/settings` 로 바로 연결된다.
 - `node tools/launch_smoke.js` (이 폴더, 네트워크 없음) / `node tools/launch_smoke.js --live` (라이브 GET 만): 유입 링크·ES/FR·FAQ 앵커·Get Pro→#pricing→Gumroad 단일 링크·키 활성화·추적 코드 0 을 PASS/FAIL 로 보여 준다. 당일 시간표는 `tools/launch-day-checklist.md`.
+- 0019 (D-1 최종 점검): 스페인어·프랑스어로 들어온 방문자가 Free 한도에 닿을 때 뜨는 창("Free plan limit reached")과 Settings → Plan 칸(키 입력·Activate·Gumroad·플랜 보기), 키 관련 안내 문구가 언어 선택을 따른다(문구는 `assets/js/i18n-firstrun.js` 의 `plan.*`). 영어 문구는 그대로이고 한도 1개일 때만 "1 product" 로 고쳤다. 창 안 가격·Pro 한도는 `pricing.js`·`LIMITS.pro` 에서 읽고, "Compare plans"/"See plans" 는 같은 언어의 `index.html?lang=..#pricing` 을 연다. 또 `help.html#plans`·`#limits` 처럼 id 가 있는 제목(h2/h3)으로 들어오면 390px 에서 상단 고정 메뉴(65px)에 제목이 가리던 것을 `scroll-margin-top: 76px` 로 고쳤다(Q&A 에서 가격 질문 답에 쓰는 링크).
 ## 검증 결과 (2026-12-17)
 
 ```

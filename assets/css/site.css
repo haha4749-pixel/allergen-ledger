@@ -284,6 +284,8 @@ footer.site a:hover { color: #fff; }
 
 /* ---------- 2nd UX pass: mobile, touch, conversion ---------- */
 section[id], #plan-pro, details.faq[id] { scroll-margin-top: 76px; }
+/* 0019: headings with an id (help.html#plans, #limits, #data …, guide sections) clear the sticky header too */
+h2[id], h3[id] { scroll-margin-top: 76px; }
 .hidden { display: none !important; }
 
 /* Pro: reassurance right under the buy button, not three paragraphs below */
