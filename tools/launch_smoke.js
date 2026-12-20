@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /*
- * AllergenLedger — launch-day smoke check (0017).
+ * AllergenLedger — launch-day smoke check (0017; 0022 adds the app links: Settings with ?ref glued on, the
+ * Gumroad "Welcome to AllergenLedger Pro" link app.html#/settings, and the ES/FR Settings links).
  *
  * Walks the paths a Product Hunt visitor takes on launch day and says PASS / FAIL for each:
  *   arrival link (?qc=line#quick-check, with or without ?ref=producthunt glued on) -> Quick check result,
  *   ?lang=es / ?lang=fr -> the same result in Spanish / French, FAQ anchors -> the entry exists and opens,
- *   "Get Pro" -> #pricing -> the one Gumroad product link, license key -> Settings -> Plan -> Pro.
+ *   "Get Pro" -> #pricing -> the one Gumroad product link, license key -> Settings -> Plan -> Pro,
+ *   app.html#/settings (also with ?ref=producthunt behind the route, ?lang=es|fr before the #) -> Settings -> Plan.
  *
  *   node tools/launch_smoke.js                  this folder (no network at all)
  *   node tools/launch_smoke.js --live           https://allergenledger.com/ (GET only; also checks the
@@ -26,6 +28,9 @@ const LIVE_DEFAULT = 'https://allergenledger.com/';
 const TRACK = /googletagmanager|gtag\(|plausible\.io|umami\.is|clarity\.ms|fbq\(|sendBeacon|google-analytics|<script src="https?:/i;
 const ARRIVALS = ['?qc=line', '?qc=line&ref=producthunt', '?qc=line?ref=producthunt', '?ref=producthunt&qc=LINE', '?lang=es&qc=line', '?lang=fr&qc=line'];
 const FAQ_IDS = ['faq-uploads', 'faq-quick-check', 'faq-shared-line', 'faq-languages', 'faq-legal', 'faq-accuracy', 'faq-pro', 'faq-try', 'faq-scanned-pdf', 'faq-storage', 'faq-lists'];
+// 0022: the links that must land on Settings -> Plan: the Gumroad Welcome post and help link (app.html#/settings),
+// the same with Product Hunt / newsletter parameters glued on behind the route, and the trailing-slash form.
+const APP_LINKS = ['#/settings', '#/settings?ref=producthunt', '#/settings&utm_source=gumroad', '#/settings?ref=producthunt&utm_medium=launch', '#/settings/', '#settings'];
 const CORE = ['allergens.js', 'extract.js', 'pricing.js', 'i18n.js', 'i18n-firstrun.js', 'i18n-terms.js', 'i18n-quick.js', 'quick-check.js', 'launch-links.js'];
 
 function parseArgs(argv) {
@@ -158,6 +163,26 @@ async function run(opts) {
     must(/Welcome to AllergenLedger Pro/.test(src) && /Welcome to AllergenLedger Pro/.test(page['help.html']), 'same Gumroad post title in app and help');
   });
 
+  await check('app links: Settings -> Plan opens from app.html#/settings with ?ref glued on (' + APP_LINKS.length + ' variants) and ?lang=es|fr before the #', () => {
+    const src = js['app.js'];
+    const a = src.indexOf('function routeOf('), b = src.indexOf('function parseRoute', a);
+    must(a !== -1 && b > a, 'routeOf in app.js (0021)');
+    const out = {};
+    vm.runInNewContext(src.slice(a, b) + ';out.r = routeOf;', { out });
+    for (const h of APP_LINKS) { const r = out.r(h); must(r && r.name === 'settings', h + ' -> ' + JSON.stringify(r)); }
+    must(out.r('#/products/prd_1&utm_source=x').id === 'prd_1' && out.r('').name === 'dashboard', 'detail id kept, empty -> dashboard');
+    const rend = src.slice(src.indexOf('function render()'), src.indexOf('function updateNav()'));
+    must(/r\.name === 'settings'\)\s*\{\s*html = viewSettings\(\)/.test(rend), 'settings route renders the Settings screen');
+    must(/parseRoute\(\)\s*\{\s*return routeOf\(location\.hash\)/.test(src), 'the app reads the route through routeOf');
+    for (const l of ['es', 'fr']) {
+      must(I.queryLang('?lang=' + l) === l && I.queryLang('?lang=' + l + '&ref=producthunt') === l, 'app.html?lang=' + l + ' read');
+      must(I.t('plan.card.activate', null, l) !== I.t('plan.card.activate', null, 'en'), l + ' Activate button translated');
+      must(/\{post\}/.test(I.t('plan.card.keyHint', null, l)), l + ' key hint names the Gumroad post by its own title');
+    }
+    must(/\{post\}/.test(I.t('plan.card.keyHint', null, 'en')) && /post: '<b>Welcome to AllergenLedger Pro<\/b>'/.test(src), 'Plan card shows the post title "Welcome to AllergenLedger Pro"');
+    must(/href="https:\/\/gumroad\.com\/library"/.test(src), 'Plan card links the Gumroad Library');
+  });
+
   await check('no tracking, no third-party script on landing, app and help', () => {
     for (const f of Object.keys(page)) if (typeof page[f] === 'string') must(!TRACK.test(page[f]), f);
     for (const f of Object.keys(js)) must(!/googletagmanager|gtag\(|sendBeacon|google-analytics|fbq\(/.test(js[f]), f);
@@ -193,4 +218,4 @@ if (require.main === module) {
   }).catch((e) => { console.error(e); process.exitCode = 2; });
 }
 
-module.exports = { run, parseArgs, ARRIVALS, FAQ_IDS };
+module.exports = { run, parseArgs, ARRIVALS, FAQ_IDS, APP_LINKS };
